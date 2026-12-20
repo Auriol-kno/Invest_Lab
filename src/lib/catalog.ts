@@ -1,0 +1,89 @@
+// Katalog instrumentów. Symbole per dostawca MOGĄ wymagać korekty po wprowadzeniu kluczy (patrz docs/DATA_PROVIDERS.md).
+// Format symbolu Twelve Data: "SYMBOL" lub "SYMBOL|MIC" (MIC = kod giełdy, np. XTKS).
+// demoBase / demoDailyVol dotyczą WYŁĄCZNIE generatora DEMO — to nie są notowania.
+import type { Instrument } from './types';
+
+const I = (x: Instrument): Instrument => x;
+
+export const CATALOG: Instrument[] = [
+  // --- Indeksy ---
+  I({ id: '^GSPC', name: 'S&P 500', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'SPX', finnhub: '^GSPC' }, demoBase: 7000, demoDailyVol: 0.009 }),
+  I({ id: '^IXIC', name: 'Nasdaq Composite', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'IXIC', finnhub: '^IXIC' }, demoBase: 23000, demoDailyVol: 0.012 }),
+  I({ id: '^DJI', name: 'Dow Jones', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'DJI', finnhub: '^DJI' }, demoBase: 48000, demoDailyVol: 0.008 }),
+  I({ id: '^N225', name: 'Nikkei 225', kind: 'index', market: 'JP', currency: 'JPY', symbols: { twelvedata: 'N225', finnhub: '^N225' }, demoBase: 45000, demoDailyVol: 0.011 }),
+  I({ id: '^GDAXI', name: 'DAX', kind: 'index', market: 'EU', currency: 'EUR', symbols: { twelvedata: 'DAX', finnhub: '^GDAXI' }, demoBase: 24000, demoDailyVol: 0.009 }),
+  I({ id: 'WIG20', name: 'WIG20', kind: 'index', market: 'PL', currency: 'PLN', symbols: { twelvedata: 'WIG20' }, demoBase: 2800, demoDailyVol: 0.01 }),
+  // --- Surowce, krypto, zmienność, rentowności ---
+  I({ id: 'XAU/USD', name: 'Złoto', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAU/USD' }, demoBase: 3900, demoDailyVol: 0.01 }),
+  I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD' }, demoBase: 48, demoDailyVol: 0.017 }),
+  I({ id: 'WTI', name: 'Ropa WTI', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'WTI/USD' }, demoBase: 80, demoDailyVol: 0.02 }),
+  I({ id: 'BTC/USD', name: 'Bitcoin', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'BTC/USD' }, demoBase: 95000, demoDailyVol: 0.028 }),
+  I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX' }, demoBase: 18, demoDailyVol: 0.05 }),
+  I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y' }, demoBase: 4.2, demoDailyVol: 0.012 }),
+  // --- Waluty ---
+  I({ id: 'USD/PLN', name: 'USD/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'USD/PLN' }, demoBase: 3.7, demoDailyVol: 0.004 }),
+  I({ id: 'EUR/PLN', name: 'EUR/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'EUR/PLN' }, demoBase: 4.25, demoDailyVol: 0.003 }),
+  I({ id: 'USD/JPY', name: 'USD/JPY', kind: 'fx', market: 'GLOBAL', currency: 'JPY', symbols: { twelvedata: 'USD/JPY' }, demoBase: 150, demoDailyVol: 0.005 }),
+  I({ id: 'USD/HKD', name: 'USD/HKD', kind: 'fx', market: 'GLOBAL', currency: 'HKD', symbols: { twelvedata: 'USD/HKD' }, demoBase: 7.8, demoDailyVol: 0.0004 }),
+  I({ id: 'USD/KRW', name: 'USD/KRW', kind: 'fx', market: 'GLOBAL', currency: 'KRW', symbols: { twelvedata: 'USD/KRW' }, demoBase: 1400, demoDailyVol: 0.005 }),
+  // --- Akcje (kandydaci do watchlisty; dostępność w Revolut do potwierdzenia ręcznie) ---
+  I({ id: 'NVDA', name: 'NVIDIA', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'NVDA', finnhub: 'NVDA', massive: 'NVDA' }, demoBase: 140, demoDailyVol: 0.026 }),
+  I({ id: 'MSFT', name: 'Microsoft', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'MSFT', finnhub: 'MSFT', massive: 'MSFT' }, demoBase: 430, demoDailyVol: 0.014 }),
+  I({ id: 'AAPL', name: 'Apple', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'AAPL', finnhub: 'AAPL', massive: 'AAPL' }, demoBase: 230, demoDailyVol: 0.015 }),
+  I({ id: 'AMZN', name: 'Amazon', kind: 'stock', market: 'US', currency: 'USD', sector: 'Konsumpcyjne cykliczne', symbols: { twelvedata: 'AMZN', finnhub: 'AMZN', massive: 'AMZN' }, demoBase: 200, demoDailyVol: 0.018 }),
+  I({ id: 'TSM', name: 'TSMC (ADR)', kind: 'stock', market: 'ASIA', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'TSM', finnhub: 'TSM', massive: 'TSM' }, demoBase: 190, demoDailyVol: 0.021 }),
+  I({ id: 'ASML', name: 'ASML (ADR)', kind: 'stock', market: 'EU', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'ASML', finnhub: 'ASML', massive: 'ASML' }, demoBase: 700, demoDailyVol: 0.02 }),
+  I({ id: 'SAP.DE', name: 'SAP', kind: 'stock', market: 'EU', currency: 'EUR', sector: 'Technologia', symbols: { twelvedata: 'SAP|XETR', finnhub: 'SAP.DE' }, demoBase: 230, demoDailyVol: 0.015 }),
+  I({ id: '7203.T', name: 'Toyota Motor', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Motoryzacja', symbols: { twelvedata: '7203|XTKS', finnhub: '7203.T' }, demoBase: 2800, demoDailyVol: 0.014 }),
+  I({ id: '6758.T', name: 'Sony Group', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Elektronika użytkowa', symbols: { twelvedata: '6758|XTKS', finnhub: '6758.T' }, demoBase: 3400, demoDailyVol: 0.016 }),
+  I({ id: '0700.HK', name: 'Tencent', kind: 'stock', market: 'ASIA', currency: 'HKD', sector: 'Usługi komunikacyjne', symbols: { twelvedata: '0700|XHKG', finnhub: '0700.HK' }, demoBase: 500, demoDailyVol: 0.018 }),
+  I({ id: '005930.KS', name: 'Samsung Electronics', kind: 'stock', market: 'ASIA', currency: 'KRW', sector: 'Technologia', symbols: { twelvedata: '005930|XKRX', finnhub: '005930.KS' }, demoBase: 70000, demoDailyVol: 0.016 }),
+  I({ id: 'PKN.WA', name: 'Orlen', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Energia', symbols: { twelvedata: 'PKN|XWAR' }, demoBase: 75, demoDailyVol: 0.014 }),
+  // --- ETF-y sektorowe USA (mapa sektorów) ---
+  ...(
+    [
+      ['XLK', 'Technologia', 230],
+      ['XLF', 'Finanse', 52],
+      ['XLE', 'Energia', 90],
+      ['XLV', 'Ochrona zdrowia', 145],
+      ['XLY', 'Konsumpcyjne cykliczne', 220],
+      ['XLP', 'Konsumpcyjne podstawowe', 80],
+      ['XLI', 'Przemysł', 145],
+      ['XLU', 'Użyteczność publiczna', 80],
+      ['XLB', 'Materiały', 90],
+      ['XLRE', 'Nieruchomości', 42],
+      ['XLC', 'Usługi komunikacyjne', 100],
+    ] as const
+  ).map(([sym, sector, base]) => I({ id: sym, name: `Sektor: ${sector}`, kind: 'etf', market: 'US', currency: 'USD', sector, symbols: { twelvedata: sym, finnhub: sym, massive: sym }, demoBase: base, demoDailyVol: 0.011 })),
+];
+
+const BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
+export const getInstrument = (id: string): Instrument | undefined => BY_ID.get(id);
+
+export const SECTOR_ETFS = CATALOG.filter((i) => i.kind === 'etf');
+export const DASHBOARD_IDS = ['^GSPC', '^IXIC', '^DJI', '^N225', '^GDAXI', 'WIG20', 'XAU/USD', 'XAG/USD', 'WTI', 'BTC/USD', 'USD/PLN', 'EUR/PLN', 'USD/JPY', 'VIX', 'US10Y'];
+export const DEFAULT_WATCHLIST = ['NVDA', 'MSFT', 'TSM', 'ASML', 'SAP.DE', '7203.T', '6758.T', '0700.HK', '005930.KS', 'AAPL', 'AMZN', 'PKN.WA'];
+
+export const SYMBOL_RE = /^[A-Za-z0-9.^=/\-]{1,20}$/;
+
+/** Ile PLN za 1 jednostkę waluty — jako lista instrumentów FX potrzebnych do wyceny (przez USD). */
+export function fxLegsFor(currency: string): string[] {
+  switch (currency) {
+    case 'PLN': return [];
+    case 'USD': return ['USD/PLN'];
+    case 'EUR': return ['EUR/PLN'];
+    case 'JPY': return ['USD/PLN', 'USD/JPY'];
+    case 'HKD': return ['USD/PLN', 'USD/HKD'];
+    case 'KRW': return ['USD/PLN', 'USD/KRW'];
+    default: return [];
+  }
+}
+
+export function fxToPLN(currency: string, rates: Record<string, number | undefined>): number | null {
+  if (currency === 'PLN') return 1;
+  if (currency === 'USD') return rates['USD/PLN'] ?? null;
+  if (currency === 'EUR') return rates['EUR/PLN'] ?? null;
+  const usdPln = rates['USD/PLN'];
+  const usdCcy = rates[`USD/${currency}`];
+  return usdPln && usdCcy ? usdPln / usdCcy : null;
+}

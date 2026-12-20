@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Invest Lab">
+<title>INVEST LAB — AI Market Intelligence</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Przejdź do treści</a>
+<div class="shell">
+  <aside class="side" aria-label="Nawigacja główna">
+    <div class="brand"><span class="logo" aria-hidden="true">◈</span><div><b>INVEST LAB</b><small>AI Market Intelligence</small></div></div>
+    <nav id="nav"></nav>
+    <div class="side-foot"><span id="modeBadge" class="badge">…</span></div>
+  </aside>
+  <div class="content">
+    <header class="top">
+      <div id="sessions" class="sessions" aria-label="Status sesji giełdowych"></div>
+      <div class="top-r"><span id="clock" class="muted"></span><button id="refreshBtn" class="btn ghost" title="Odśwież dane">⟳ Odśwież</button></div>
+    </header>
+    <div id="banner" role="status"></div>
+    <main id="main" tabindex="-1"></main>
+    <footer class="foot">Materiał edukacyjny — nie jest rekomendacją inwestycyjną ani doradztwem. Wirtualny portfel: Invest Lab nie składa zleceń. Scenariusze nie gwarantują wyników.</footer>
+  </div>
+</div>
+<script src="/chart.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
