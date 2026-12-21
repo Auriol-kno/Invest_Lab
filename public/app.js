@@ -66,7 +66,7 @@
     var q = it.quote, d = it.kind === 'fx' ? 4 : it.price > 1000 ? 0 : 2;
     var t = h('button', { class: 'tile', onclick: function () { openSym(it.id); }, 'aria-label': it.name + ' ' + nf(q.price, d) + ', zmiana ' + pf(q.changePct) },
       h('span', { class: 'nm', text: it.name }), h('span', { class: 'px', text: nf(q.price, q.price > 1000 ? 0 : q.price < 10 ? 4 : 2) }),
-      h('span', { class: 'chg ' + cls(q.changePct), text: q.changePct == null ? 'zmiana: brak danych' : arrow(q.changePct) + pf(q.changePct) }));
+      h('span', { class: 'chg ' + cls(q.changePct), text: q.changePct == null ? 'bez zmiany dziennej' : arrow(q.changePct) + pf(q.changePct) }));
     if (it.notice) t.title = it.notice;
     if (it.spark) { var w = h('span', { class: 'spark-w', html: window.sparkSVG(it.spark, q.changePct >= 0) }); t.appendChild(w); }
     t.appendChild(h('span', { class: 'src', text: (it.sourceLabel || it.source) + ' · ' + asOfText(q) }));
@@ -111,7 +111,7 @@
       else wc.appendChild(h('div', { class: 'scroll-x' }, h('table', {}, h('tbody', {}, wl2.slice(0, 8).map(function (i) { return h('tr', { style: 'cursor:pointer', onclick: function () { openSym(i.id); } }, h('td', { text: i.id }), h('td', { class: 'muted', text: i.name }), h('td', { class: 'r', text: nf(i.quote.price) + ' ' + i.currency }), h('td', { class: 'r chg ' + cls(i.quote.changePct), text: pf(i.quote.changePct) })); })))));
       if (wl2.length && wlMiss.length) wc.appendChild(h('p', { class: 'small muted', text: 'Bez danych: ' + wlMiss.map(function (i) { return i.id; }).join(', ') + '.' }));
       var nc = h('div', { class: 'card' }, h('h3', { text: 'Wiadomości' }, ' ', modeBadge(news.mode || 'demo')));
-      if (news.error) nc.appendChild(h('p', { class: 'muted', text: news.error.message })); else nc.appendChild(newsList((news.items || []).slice(0, 5)));
+      if (news.error) nc.appendChild(h('p', { class: 'muted', text: news.error.message })); else { var ni = news.items || [], imp = ni.filter(function (n) { return n.interpretation.importance >= 3; }); nc.appendChild(newsList(imp.concat(ni.filter(function (n) { return n.interpretation.importance < 3; })).slice(0, 5))); }
       main.appendChild(h('div', { class: 'grid g2', style: 'margin-top:14px' }, wc, nc));
       var pc = portfolioMini();
       main.appendChild(h('div', { class: 'grid g2', style: 'margin-top:14px' }, pc, h('div', { class: 'card' }, h('h3', { text: 'Kalendarz makro i wyników' }), h('p', { class: 'muted', text: 'Planowane w Etapie 2 (źródła: FRED, kalendarze banków centralnych, raporty spółek). Obecnie brak kalendarza — nie zgaduję dat zdarzeń.' }))));

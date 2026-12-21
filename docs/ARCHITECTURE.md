@@ -13,7 +13,7 @@ supabase/          schemat bazy (przygotowany, nieużywany przez MVP)
 ```
 
 ## Zasady
-- **Uczciwość danych:** dane DEMO są syntetyczne, zawsze oznaczone `mode:'demo'`, i nigdy nie podstawiane po cichu pod dane LIVE. W trybie `auto` demo jest używane tylko, gdy żaden dostawca nie jest skonfigurowany. Błędy dostawców są zwracane jako błędy.
+- **Uczciwość danych:** dane DEMO są syntetyczne, zawsze oznaczone `mode:'demo'`, i używane wyłącznie przy `DATA_MODE=demo` (testy). Błędy dostawców są zwracane jako błędy.
 - **Wskaźniki techniczne liczy kod** (deterministycznie, z testami), nie model językowy. Model dostaje skrót kontekstu i może dodać wyłącznie komentarz oznaczony jako interpretacja.
 - **Brak danych ≠ wynik pozytywny** (np. fundamenty: sekcja „BRAK DANYCH").
 - **Klucze API tylko po stronie serwera** (`process.env`); `/api/health` zwraca wyłącznie flagi true/false.
