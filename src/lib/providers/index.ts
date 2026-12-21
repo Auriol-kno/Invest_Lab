@@ -4,8 +4,10 @@
 //  • najpierw źródła bez klucza i bez limitów, żeby oszczędzać darmowe limity Twelve Data / Massive.
 import { getConfig, type AppConfig } from '../config';
 import { ProviderError, RateLimiter, TtlCache } from '../http';
+import { clearSharedCache } from '../sharedCache';
 import type { Candle, DataEnvelope, Instrument, Interval, Quote } from '../types';
 import { demoProvider } from './demo';
+import { makeEodhd } from './eodhd';
 import { makeFinnhub } from './finnhub';
 import { makeCboe, makeCoinbase, makeEcb, makeFred, makeGoldApi, makeNbp, makeTreasury } from './free';
 import { makeMassive } from './massive';
@@ -21,8 +23,10 @@ const limiter = (name: string, perMin: number, perDay: number) => (limiters[name
 const denied = new Map<string, number>();
 const DENY_MS = 6 * 3600_000;
 
-export function resetProviderState() {
+/** `keepShared` symuluje zimny start: znika pamięć procesu, wspólny cache zostaje. */
+export function resetProviderState(keepShared = false) {
   cache.clear(); rawCache.clear(); denied.clear();
+  if (!keepShared) clearSharedCache();
   for (const k of Object.keys(limiters)) delete limiters[k];
 }
 
@@ -30,6 +34,7 @@ export function liveProviders(cfg: AppConfig): MarketProvider[] {
   if (cfg.dataMode === 'demo') return [];
   const out: MarketProvider[] = [makeCoinbase(), makeNbp(rawCache), makeEcb(rawCache), makeCboe(rawCache), makeTreasury(rawCache), makeGoldApi()];
   if (cfg.fred.key) out.push(makeFred(cfg.fred.key, rawCache));
+  if (cfg.eodhd.key) out.push(makeEodhd(cfg.eodhd.key, rawCache));
   if (cfg.stooq.key) out.push(makeStooq(cfg.stooq.key, rawCache));
   if (cfg.finnhub.key) out.push(makeFinnhub({ key: cfg.finnhub.key }));
   if (cfg.twelvedata.key) out.push(makeTwelveData({ key: cfg.twelvedata.key, limiter: limiter('twelvedata', cfg.twelvedata.perMin, cfg.twelvedata.perDay) }));
@@ -38,7 +43,7 @@ export function liveProviders(cfg: AppConfig): MarketProvider[] {
 }
 
 const ORDER_US: ProviderId[] = ['finnhub', 'twelvedata', 'stooq', 'massive'];
-const ORDER_OTHER: ProviderId[] = ['coinbase', 'nbp', 'ecb', 'treasury', 'cboe', 'fred', 'stooq', 'goldapi', 'finnhub', 'twelvedata', 'massive'];
+const ORDER_OTHER: ProviderId[] = ['coinbase', 'nbp', 'ecb', 'treasury', 'cboe', 'fred', 'stooq', 'eodhd', 'goldapi', 'finnhub', 'twelvedata', 'massive'];
 export const isUsListed = (i: Instrument) => (i.kind === 'stock' || i.kind === 'etf') && i.currency === 'USD';
 
 export function candidates(inst: Instrument, need: 'quote' | 'candles', interval: Interval, cfg = getConfig()): MarketProvider[] {
@@ -51,7 +56,7 @@ export function candidates(inst: Instrument, need: 'quote' | 'candles', interval
 
 function noSource(inst: Instrument, need: 'quote' | 'candles', interval: Interval): ProviderError {
   if (need === 'candles' && (interval === '1h' || interval === '15min') && !isUsListed(inst)) return new ProviderError('Dane śróddzienne nie są dostępne dla tego instrumentu w darmowych źródłach — wybierz interwał 1D, 1T lub 1M.', 'registry', 'unsupported');
-  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data') : inst.symbols.fred ? 'FRED' : null;
+  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data') : inst.symbols.fred ? 'FRED' : inst.symbols.eodhd ? 'EODHD' : null;
   return keys
     ? new ProviderError(`Wymaga darmowego klucza ${keys}.`, 'registry', 'no_key')
     : new ProviderError(need === 'candles' ? 'Darmowe źródła nie udostępniają historii tego instrumentu.' : 'Brak darmowego źródła dla tego instrumentu.', 'registry', 'unsupported');
@@ -88,6 +93,7 @@ const NOTES: Partial<Record<ProviderId, (i: Instrument) => string>> = {
   cboe: () => 'Kurs zamknięcia z plików historycznych Cboe, aktualizowanych raz dziennie.',
   treasury: () => 'Rentowność publikowana raz dziennie przez Departament Skarbu USA.',
   stooq: () => 'Dane dzienne Stooq.',
+  eodhd: () => 'Kurs zamknięcia z EODHD, aktualizowany raz dziennie po sesji; historia do 1 roku.',
 };
 const noticeFor = (p: MarketProvider, i: Instrument) => (p.mode === 'demo' ? DEMO_NOTICE : NOTES[p.id]?.(i));
 

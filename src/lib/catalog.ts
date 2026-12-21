@@ -11,8 +11,8 @@ export const CATALOG: Instrument[] = [
   I({ id: '^IXIC', name: 'Nasdaq Composite', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'IXIC', finnhub: '^IXIC', stooq: '^ndq', fred: 'NASDAQCOM' }, demoBase: 23000, demoDailyVol: 0.012 }),
   I({ id: '^DJI', name: 'Dow Jones', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'DJI', finnhub: '^DJI', stooq: '^dji', fred: 'DJIA' }, demoBase: 48000, demoDailyVol: 0.008 }),
   I({ id: '^N225', name: 'Nikkei 225', kind: 'index', market: 'JP', currency: 'JPY', symbols: { twelvedata: 'N225', finnhub: '^N225', stooq: '^nkx', fred: 'NIKKEI225' }, demoBase: 45000, demoDailyVol: 0.011 }),
-  I({ id: '^GDAXI', name: 'DAX', kind: 'index', market: 'EU', currency: 'EUR', symbols: { twelvedata: 'DAX', finnhub: '^GDAXI', stooq: '^dax' }, demoBase: 24000, demoDailyVol: 0.009 }),
-  I({ id: 'WIG20', name: 'WIG20', kind: 'index', market: 'PL', currency: 'PLN', symbols: { twelvedata: 'WIG20', stooq: 'wig20' }, demoBase: 2800, demoDailyVol: 0.01 }),
+  I({ id: '^GDAXI', name: 'DAX', kind: 'index', market: 'EU', currency: 'EUR', symbols: { twelvedata: 'DAX', finnhub: '^GDAXI', stooq: '^dax', eodhd: 'GDAXI.INDX' }, demoBase: 24000, demoDailyVol: 0.009 }),
+  I({ id: 'WIG20', name: 'WIG20', kind: 'index', market: 'PL', currency: 'PLN', symbols: { twelvedata: 'WIG20', stooq: 'wig20', eodhd: 'WIG20.INDX|WIG20.WAR' }, demoBase: 2800, demoDailyVol: 0.01 }),
   // --- Surowce, krypto, zmienność, rentowności ---
   I({ id: 'XAU/USD', name: 'Złoto', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAU/USD', stooq: 'xauusd', nbp: 'gold' }, demoBase: 3900, demoDailyVol: 0.01 }),
   I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD', stooq: 'xagusd', goldapi: 'XAG' }, demoBase: 48, demoDailyVol: 0.017 }),
@@ -33,12 +33,16 @@ export const CATALOG: Instrument[] = [
   I({ id: 'AMZN', name: 'Amazon', kind: 'stock', market: 'US', currency: 'USD', sector: 'Konsumpcyjne cykliczne', symbols: { twelvedata: 'AMZN', finnhub: 'AMZN', massive: 'AMZN', stooq: 'amzn.us' }, demoBase: 200, demoDailyVol: 0.018 }),
   I({ id: 'TSM', name: 'TSMC (ADR)', kind: 'stock', market: 'ASIA', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'TSM', finnhub: 'TSM', massive: 'TSM', stooq: 'tsm.us' }, demoBase: 190, demoDailyVol: 0.021 }),
   I({ id: 'ASML', name: 'ASML (ADR)', kind: 'stock', market: 'EU', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'ASML', finnhub: 'ASML', massive: 'ASML', stooq: 'asml.us' }, demoBase: 700, demoDailyVol: 0.02 }),
-  I({ id: 'SAP.DE', name: 'SAP', kind: 'stock', market: 'EU', currency: 'EUR', sector: 'Technologia', symbols: { twelvedata: 'SAP|XETR', finnhub: 'SAP.DE', stooq: 'sap.de' }, demoBase: 230, demoDailyVol: 0.015 }),
+  I({ id: 'SAP.DE', name: 'SAP', kind: 'stock', market: 'EU', currency: 'EUR', sector: 'Technologia', symbols: { twelvedata: 'SAP|XETR', finnhub: 'SAP.DE', stooq: 'sap.de', eodhd: 'SAP.XETRA' }, demoBase: 230, demoDailyVol: 0.015 }),
   I({ id: '7203.T', name: 'Toyota Motor', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Motoryzacja', symbols: { twelvedata: '7203|XTKS', finnhub: '7203.T', stooq: '7203.jp' }, demoBase: 2800, demoDailyVol: 0.014 }),
   I({ id: '6758.T', name: 'Sony Group', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Elektronika użytkowa', symbols: { twelvedata: '6758|XTKS', finnhub: '6758.T', stooq: '6758.jp' }, demoBase: 3400, demoDailyVol: 0.016 }),
-  I({ id: '0700.HK', name: 'Tencent', kind: 'stock', market: 'ASIA', currency: 'HKD', sector: 'Usługi komunikacyjne', symbols: { twelvedata: '0700|XHKG', finnhub: '0700.HK', stooq: '700.hk' }, demoBase: 500, demoDailyVol: 0.018 }),
-  I({ id: '005930.KS', name: 'Samsung Electronics', kind: 'stock', market: 'ASIA', currency: 'KRW', sector: 'Technologia', symbols: { twelvedata: '005930|XKRX', finnhub: '005930.KS' }, demoBase: 70000, demoDailyVol: 0.016 }),
-  I({ id: 'PKN.WA', name: 'Orlen', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Energia', symbols: { twelvedata: 'PKN|XWAR', stooq: 'pkn' }, demoBase: 75, demoDailyVol: 0.014 }),
+  I({ id: '0700.HK', name: 'Tencent', kind: 'stock', market: 'ASIA', currency: 'HKD', sector: 'Usługi komunikacyjne', symbols: { twelvedata: '0700|XHKG', finnhub: '0700.HK', stooq: '700.hk', eodhd: '0700.HK' }, demoBase: 500, demoDailyVol: 0.018 }),
+  I({ id: '005930.KS', name: 'Samsung Electronics', kind: 'stock', market: 'ASIA', currency: 'KRW', sector: 'Technologia', symbols: { twelvedata: '005930|XKRX', finnhub: '005930.KS', eodhd: '005930.KO' }, demoBase: 70000, demoDailyVol: 0.016 }),
+  I({ id: 'PKN.WA', name: 'Orlen', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Energia', symbols: { twelvedata: 'PKN|XWAR', stooq: 'pkn', eodhd: 'PKN.WAR' }, demoBase: 75, demoDailyVol: 0.014 }),
+  I({ id: 'PKO.WA', name: 'PKO BP', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Finanse', symbols: { stooq: 'pko', eodhd: 'PKO.WAR' }, demoBase: 80, demoDailyVol: 0.016 }),
+  I({ id: 'PZU.WA', name: 'PZU', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Finanse', symbols: { stooq: 'pzu', eodhd: 'PZU.WAR' }, demoBase: 60, demoDailyVol: 0.016 }),
+  I({ id: 'KGH.WA', name: 'KGHM', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Materiały', symbols: { stooq: 'kgh', eodhd: 'KGH.WAR' }, demoBase: 150, demoDailyVol: 0.016 }),
+  I({ id: 'CDR.WA', name: 'CD Projekt', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Usługi komunikacyjne', symbols: { stooq: 'cdr', eodhd: 'CDR.WAR' }, demoBase: 240, demoDailyVol: 0.016 }),
   // --- ETF-y sektorowe USA (mapa sektorów) ---
   ...(
     [
@@ -62,7 +66,7 @@ export const getInstrument = (id: string): Instrument | undefined => BY_ID.get(i
 
 export const SECTOR_ETFS = CATALOG.filter((i) => i.kind === 'etf');
 export const DASHBOARD_IDS = ['^GSPC', '^IXIC', '^DJI', '^N225', '^GDAXI', 'WIG20', 'XAU/USD', 'XAG/USD', 'WTI', 'BTC/USD', 'USD/PLN', 'EUR/PLN', 'USD/JPY', 'VIX', 'US10Y'];
-export const DEFAULT_WATCHLIST = ['NVDA', 'MSFT', 'TSM', 'ASML', 'SAP.DE', '7203.T', '6758.T', '0700.HK', '005930.KS', 'AAPL', 'AMZN', 'PKN.WA'];
+export const DEFAULT_WATCHLIST = ['NVDA', 'MSFT', 'TSM', 'ASML', 'SAP.DE', '7203.T', '6758.T', '0700.HK', '005930.KS', 'AAPL', 'AMZN', 'PKN.WA', 'PKO.WA', 'PZU.WA', 'KGH.WA', 'CDR.WA'];
 
 export const SYMBOL_RE = /^[A-Za-z0-9.^=/\-]{1,20}$/;
 

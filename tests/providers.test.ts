@@ -5,6 +5,7 @@ import { getConfig } from '../src/lib/config';
 import { analyze } from '../src/lib/indicators';
 import { getCandles, getQuote, resetProviderState } from '../src/lib/providers';
 import { aggregate, closeCandle, quoteFromDaily } from '../src/lib/providers/daily';
+import { secondsToRefresh } from '../src/lib/providers/eodhd';
 import { goldToUsdOz, nbpChunks, parseCoinbaseCandles, parseFrankfurter, parseFred, parseGoldApi, parseUsCsv } from '../src/lib/providers/free';
 import { parseStooqCsv } from '../src/lib/providers/stooq';
 
@@ -80,7 +81,8 @@ test('awaria NBP → EBC jako źródło zapasowe', async () => {
 test('nigdy nie podstawia danych DEMO: akcje bez klucza → błąd no_key', async () => {
   mock((u) => (u.includes('stooq') ? { body: 'Get your apikey:\n1. Open' } : { status: 500, body: '' }));
   await assert.rejects(getQuote(inst('NVDA'), cfg()), (e: any) => e.code === 'no_key');
-  await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'unsupported');
+  await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'no_key' && /EODHD/.test(e.message));
+  await assert.rejects(getQuote(inst('7203.T'), cfg()), (e: any) => e.code === 'unsupported');
   for (const i of CATALOG) await getQuote(i, cfg()).then((q) => assert.equal(q.mode, 'live'), () => {});
 });
 test('odmowa planu jest zapamiętana i nie zużywa limitu ponownie', async () => {
@@ -101,4 +103,33 @@ test('Stooq z kluczem: akcje GPW', async () => {
   mock((u) => { assert.ok(u.includes('apikey=k')); return { body: 'Date,Open,High,Low,Close,Volume\n2026-12-18,122.5,124.86,121.8,123.64,5486293\n2026-12-21,124,125.56,122.2,124.4,1176998' }; });
   const q = await getQuote(inst('PKN.WA'), cfg({ STOOQ_API_KEY: 'k' }));
   assert.equal(q.source, 'stooq'); assert.equal(q.data.price, 124.4); assert.ok(Math.abs(q.data.changePct! - 0.6147) < 0.001);
+});
+const eod = (n = 250) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ date: new Date(Date.now() - (n - i) * 86400000).toISOString().slice(0, 10), open: 100, high: 130, low: 90, close: 100 + i / 10, adjusted_close: 1, volume: 10 })));
+test('EODHD: kurs i wykres Orlenu z jednego zapytania, także po zimnym starcie', async () => {
+  mock(() => ({ body: eod() }));
+  const c = cfg({ EODHD_API_KEY: 'k' });
+  const q = await getQuote(inst('PKN.WA'), c);
+  assert.equal(q.source, 'eodhd'); assert.ok(Math.abs(q.data.price - 124.9) < 1e-9); // close, nie adjusted_close
+  for (const iv of ['1d', '1w', '1mo'] as const) assert.ok((await getCandles(inst('PKN.WA'), iv, 260, c)).data.length > 5);
+  resetProviderState(true); // zimny start: bez pamięci procesu, ze wspólnym cache
+  await getQuote(inst('PKN.WA'), c);
+  assert.equal(calls.length, 1);
+});
+test('EODHD: WIG20 próbuje drugiego symbolu i nie powtarza 404', async () => {
+  mock((u) => (u.includes('WIG20.INDX') ? { status: 404, body: '' } : { body: eod() }));
+  const c = cfg({ EODHD_API_KEY: 'k' });
+  assert.equal((await getQuote(inst('WIG20'), c)).source, 'eodhd');
+  await getCandles(inst('WIG20'), '1d', 100, c);
+  assert.equal(calls.length, 2);
+});
+test('EODHD: wyczerpany limit = czytelny błąd, bez dalszych zapytań', async () => {
+  mock((u) => (u.includes('eodhd') ? { status: 402, body: 'limit' } : { status: 500, body: '' }));
+  const c = cfg({ EODHD_API_KEY: 'k' });
+  await assert.rejects(getQuote(inst('PKN.WA'), c), (e: any) => e.code === 'rate_limited');
+  await assert.rejects(getQuote(inst('PKN.WA'), c), (e: any) => e.code === 'rate_limited');
+  assert.equal(calls.filter((u) => u.includes('eodhd')).length, 1);
+});
+test('EODHD: odświeżenie o 19:30 UTC', () => {
+  assert.equal(secondsToRefresh(Date.UTC(2026, 11, 21, 18, 30)), 3600);
+  assert.equal(secondsToRefresh(Date.UTC(2026, 11, 21, 19, 30)), 86400);
 });

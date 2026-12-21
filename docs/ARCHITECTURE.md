@@ -1,7 +1,7 @@
 # Architektura Invest Lab
 
 ## Dlaczego nie Next.js (odstępstwo od preferowanego stosu)
-Środowisko budowy nie miało dostępu do rejestru npm (instalacja pakietów zablokowana), więc Next.js, React, Tailwind i Lightweight Charts **nie mogły zostać zainstalowane ani przetestowane**. Zamiast dostarczać niesprawdzony kod, rdzeń napisano w TypeScript **bez zależności uruchomieniowych**, a interfejs w czystym JS + canvas. Rdzeń (`src/lib`) jest niezależny od frameworka i może zostać przeniesiony do tras API Next.js; migracja UI do React/Tailwind to zadanie na kolejny etap.
+Środowisko budowy nie miało dostępu do rejestru npm (instalacja pakietów zablokowana), więc Next.js, React, Tailwind i Lightweight Charts **nie mogły zostać zainstalowane ani przetestowane**. Zamiast dostarczać niesprawdzony kod, rdzeń napisano w TypeScript prawie bez zależności uruchomieniowych (jedyna to `@vercel/functions`: wspólny cache dla źródeł z małym limitem), a interfejs w czystym JS + canvas. Rdzeń (`src/lib`) jest niezależny od frameworka i może zostać przeniesiony do tras API Next.js; migracja UI do React/Tailwind to zadanie na kolejny etap.
 
 ## Warstwy
 ```

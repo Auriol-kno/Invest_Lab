@@ -15,6 +15,7 @@
 |---|---|---|---|
 | `FINNHUB_API_KEY` | Finnhub | kursy akcji i ETF-ów USA, wiadomości o spółkach | adapter niezweryfikowany na żywo |
 | `TWELVEDATA_API_KEY` | Twelve Data | świece akcji USA (8 zapytań/min, 800/dzień) | adapter niezweryfikowany na żywo |
+| `EODHD_API_KEY` | EODHD | GPW, WIG20, DAX, SAP, Tencent, Samsung (20 zapytań/dzień, 1 rok historii) | adapter niezweryfikowany na żywo; jedno pobranie na instrument na dobę dzięki Vercel Runtime Cache |
 | `STOOQ_API_KEY` | Stooq | GPW, Xetra, Tokio, Hongkong, DAX, WIG20, metale | serwer Vercela dostaje 403; klucz prawdopodobnie tego nie zmieni |
 | `FRED_API_KEY` | FRED | Nasdaq, Dow Jones, Nikkei 225, ropa WTI | adapter niezweryfikowany na żywo |
 
@@ -28,8 +29,7 @@
 - **FRED bez klucza (`fredgraph.csv`)** — odrzuca zapytania z Vercela (403).
 - **Nikkei (plik CSV)** — zastrzeżenie zabrania kopiowania bez zgody.
 - **Kanał RSS NBP** — 403.
-- **Stooq bez klucza** — działa w przeglądarce domowej, ale odrzuca serwer Vercela (403). GPW, DAX, WIG20, Tokio i Hongkong nie mają więc teraz darmowego źródła.
-- **Samsung (005930.KS)** — żadne z podłączonych darmowych źródeł nie obejmuje giełdy w Korei.
+- **Stooq bez klucza** — działa w przeglądarce domowej, ale odrzuca serwer Vercela (403). Zastępuje go EODHD; bez źródła zostają Toyota i Sony (Tokio).
 - **SEC EDGAR** — bywa, że odpowiada 403, dopóki `SEC_USER_AGENT` nie zawiera kontaktowego adresu e-mail.
 
 Darmowe plany są zwykle do użytku osobistego. Przed udostępnieniem aplikacji szerzej sprawdź licencje dostawców.

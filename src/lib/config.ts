@@ -5,6 +5,7 @@ export interface AppConfig {
   finnhub: { key?: string };
   massive: { key?: string };
   stooq: { key?: string };
+  eodhd: { key?: string };
   fmp: { key?: string };
   fred: { key?: string };
   secUserAgent: string;
@@ -26,6 +27,7 @@ export function getConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     finnhub: { key: str(env.FINNHUB_API_KEY) },
     massive: { key: str(env.MASSIVE_API_KEY) },
     stooq: { key: str(env.STOOQ_API_KEY) },
+    eodhd: { key: str(env.EODHD_API_KEY) },
     fmp: { key: str(env.FMP_API_KEY) },
     fred: { key: str(env.FRED_API_KEY) },
     secUserAgent: str(env.SEC_USER_AGENT) ?? 'InvestLab/0.1 (kontakt: nieustawiony)',
@@ -51,6 +53,7 @@ export function publicStatus(cfg: AppConfig) {
       finnhub: !!cfg.finnhub.key,
       massive: !!cfg.massive.key,
       stooq: !!cfg.stooq.key,
+      eodhd: !!cfg.eodhd.key,
       fmp: !!cfg.fmp.key,
       fred: !!cfg.fred.key,
     },

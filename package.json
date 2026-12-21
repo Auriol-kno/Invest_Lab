@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Invest Lab — AI Market Intelligence Platform (MVP, Etap 1). Edukacyjna platforma do monitorowania rynków i wirtualnego portfela. Nie jest doradztwem inwestycyjnym.",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "tsx src/server/dev.ts",
     "start": "tsx src/server/dev.ts",
@@ -14,5 +16,8 @@
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.6"
   }
 }
