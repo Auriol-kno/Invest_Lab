@@ -80,7 +80,7 @@ test('awaria NBP → EBC jako źródło zapasowe', async () => {
 test('nigdy nie podstawia danych DEMO: akcje bez klucza → błąd no_key', async () => {
   mock((u) => (u.includes('stooq') ? { body: 'Get your apikey:\n1. Open' } : { status: 500, body: '' }));
   await assert.rejects(getQuote(inst('NVDA'), cfg()), (e: any) => e.code === 'no_key');
-  await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'no_key');
+  await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'unsupported');
   for (const i of CATALOG) await getQuote(i, cfg()).then((q) => assert.equal(q.mode, 'live'), () => {});
 });
 test('odmowa planu jest zapamiętana i nie zużywa limitu ponownie', async () => {
@@ -97,8 +97,8 @@ test('same kursy zamknięcia: ATR/ADX i formacje są puste, a nie zaniżone', ()
   assert.equal(p.gaps.length + p.patterns.length, 0);
   assert.ok(p.last.rsi !== null);
 });
-test('Stooq bez klucza: gdy wydaje CSV, akcje działają', async () => {
-  mock((u) => { assert.ok(!u.includes('apikey')); return { body: 'Date,Open,High,Low,Close,Volume\n2026-12-18,122.5,124.86,121.8,123.64,5486293\n2026-12-21,124,125.56,122.2,124.4,1176998' }; });
-  const q = await getQuote(inst('PKN.WA'), cfg());
+test('Stooq z kluczem: akcje GPW', async () => {
+  mock((u) => { assert.ok(u.includes('apikey=k')); return { body: 'Date,Open,High,Low,Close,Volume\n2026-12-18,122.5,124.86,121.8,123.64,5486293\n2026-12-21,124,125.56,122.2,124.4,1176998' }; });
+  const q = await getQuote(inst('PKN.WA'), cfg({ STOOQ_API_KEY: 'k' }));
   assert.equal(q.source, 'stooq'); assert.equal(q.data.price, 124.4); assert.ok(Math.abs(q.data.changePct! - 0.6147) < 0.001);
 });

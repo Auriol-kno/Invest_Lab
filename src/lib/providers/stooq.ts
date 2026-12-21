@@ -1,6 +1,7 @@
 // Adapter Stooq (https://stooq.com) — dzienne OHLCV: GPW, Xetra, Tokio, Hongkong, USA, indeksy, surowce.
 // Klucz jest opcjonalny: Stooq bywa, że żąda DARMOWEGO klucza (strona ?get_apikey, kod z obrazka), a bywa, że
-// wydaje CSV bez niego. Bez klucza próbujemy zwykłego linku pobierania; odmowę traktujemy jako „potrzebny klucz”.
+// wydaje CSV bez niego. Sprawdzone 21.12.2026: przeglądarka domowa dostaje CSV bez klucza, ale serwer Vercela 403.
+// Dlatego adapter włącza się tylko po ustawieniu STOOQ_API_KEY i jest niepotwierdzony na Vercelu.
 // Użytek własny; dzienny limit pobrań nie jest publicznie podany, dlatego wyniki trzymamy w cache godzinę.
 import { ProviderError, TtlCache, fetchText } from '../http';
 import type { Candle } from '../types';

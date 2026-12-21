@@ -107,7 +107,7 @@
       var wc = h('div', { class: 'card' }, h('h3', { text: 'Lista obserwowanych (największe ruchy)' }));
       var wl2 = wl.items.filter(function (i) { return !i.error; }).sort(function (a, b) { return Math.abs(b.quote.changePct) - Math.abs(a.quote.changePct); });
       var wlMiss = wl.items.filter(function (i) { return i.error; });
-      if (!wl2.length) wc.appendChild(keyHint(wl.items) ? keyNote('Kursy akcji wymagają darmowego klucza: Finnhub (USA) i Stooq (Polska, Niemcy, Japonia, Hongkong).') : h('p', { class: 'muted', text: 'Brak danych dla listy obserwowanych.' }));
+      if (!wl2.length) wc.appendChild(keyHint(wl.items) ? keyNote('Kursy akcji z USA wymagają darmowego klucza Finnhub. Spółki z innych giełd nie mają teraz darmowego źródła.') : h('p', { class: 'muted', text: 'Brak danych dla listy obserwowanych.' }));
       else wc.appendChild(h('div', { class: 'scroll-x' }, h('table', {}, h('tbody', {}, wl2.slice(0, 8).map(function (i) { return h('tr', { style: 'cursor:pointer', onclick: function () { openSym(i.id); } }, h('td', { text: i.id }), h('td', { class: 'muted', text: i.name }), h('td', { class: 'r', text: nf(i.quote.price) + ' ' + i.currency }), h('td', { class: 'r chg ' + cls(i.quote.changePct), text: pf(i.quote.changePct) })); })))));
       if (wl2.length && wlMiss.length) wc.appendChild(h('p', { class: 'small muted', text: 'Bez danych: ' + wlMiss.map(function (i) { return i.id; }).join(', ') + '.' }));
       var nc = h('div', { class: 'card' }, h('h3', { text: 'Wiadomości' }, ' ', modeBadge(news.mode || 'demo')));
@@ -384,8 +384,7 @@
       ds.appendChild(h('table', {}, h('tbody', {}, [
         ['FINNHUB_API_KEY', 'https://finnhub.io/register', 'finnhub.io', 'bieżące kursy akcji i ETF-ów z USA, wiadomości o spółkach'],
         ['TWELVEDATA_API_KEY', 'https://twelvedata.com/register', 'twelvedata.com', 'świece i wykresy akcji z USA, także 15 min i 1 godz.'],
-        ['FRED_API_KEY', 'https://fredaccount.stlouisfed.org/apikeys', 'fred.stlouisfed.org', 'Nasdaq, Dow Jones, Nikkei 225 i ropa WTI (zamknięcia dzienne)'],
-        ['STOOQ_API_KEY', 'https://stooq.com/q/d/?s=pkn&get_apikey', 'stooq.com', 'GPW, DAX, WIG20, Tokio, Hongkong, złoto i srebro (dane dzienne)']
+        ['FRED_API_KEY', 'https://fredaccount.stlouisfed.org/apikeys', 'fred.stlouisfed.org', 'Nasdaq, Dow Jones, Nikkei 225 i ropa WTI (zamknięcia dzienne)']
       ].map(function (k) { return h('tr', {}, h('td', {}, h('code', { text: k[0] })), h('td', {}, h('a', { href: k[1], target: '_blank', rel: 'noopener noreferrer', text: k[2] })), h('td', { class: 'muted', text: k[3] })); }))));
       ds.appendChild(h('p', { class: 'small muted', text: 'Klucze wpisz w Vercel → projekt → Settings → Environment Variables, a potem uruchom Redeploy. Nie podawaj ich w tej aplikacji ani na czacie.' }));
       main.appendChild(ds);

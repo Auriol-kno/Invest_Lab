@@ -30,7 +30,7 @@ export function liveProviders(cfg: AppConfig): MarketProvider[] {
   if (cfg.dataMode === 'demo') return [];
   const out: MarketProvider[] = [makeCoinbase(), makeNbp(rawCache), makeEcb(rawCache), makeCboe(rawCache), makeTreasury(rawCache), makeGoldApi()];
   if (cfg.fred.key) out.push(makeFred(cfg.fred.key, rawCache));
-  out.push(makeStooq(cfg.stooq.key, rawCache));
+  if (cfg.stooq.key) out.push(makeStooq(cfg.stooq.key, rawCache));
   if (cfg.finnhub.key) out.push(makeFinnhub({ key: cfg.finnhub.key }));
   if (cfg.twelvedata.key) out.push(makeTwelveData({ key: cfg.twelvedata.key, limiter: limiter('twelvedata', cfg.twelvedata.perMin, cfg.twelvedata.perDay) }));
   if (cfg.massive.key) out.push(makeMassive({ key: cfg.massive.key, limiter: limiter('massive', 5, 5000) }));
@@ -51,7 +51,7 @@ export function candidates(inst: Instrument, need: 'quote' | 'candles', interval
 
 function noSource(inst: Instrument, need: 'quote' | 'candles', interval: Interval): ProviderError {
   if (need === 'candles' && (interval === '1h' || interval === '15min') && !isUsListed(inst)) return new ProviderError('Dane śróddzienne nie są dostępne dla tego instrumentu w darmowych źródłach — wybierz interwał 1D, 1T lub 1M.', 'registry', 'unsupported');
-  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data lub Stooq') : [inst.symbols.fred && 'FRED', inst.symbols.stooq && 'Stooq'].filter(Boolean).join(' lub ') || null;
+  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data') : inst.symbols.fred ? 'FRED' : null;
   return keys
     ? new ProviderError(`Wymaga darmowego klucza ${keys}.`, 'registry', 'no_key')
     : new ProviderError(need === 'candles' ? 'Darmowe źródła nie udostępniają historii tego instrumentu.' : 'Brak darmowego źródła dla tego instrumentu.', 'registry', 'unsupported');
