@@ -57,6 +57,7 @@ test('srebro: brak poprzedniego zamknięcia = null, nie 0%', () => {
 test('Stooq: CSV, zły klucz i limit', () => {
   assert.equal(parseStooqCsv('Date,Open,High,Low,Close,Volume\n2026-12-18,1,3,0.5,2,100')[0].h, 3);
   assert.throws(() => parseStooqCsv('Get your apikey:\n1. Open'), (e: any) => e.code === 'auth');
+  assert.throws(() => parseStooqCsv('Get your apikey:\n1. Open', false), (e: any) => e.code === 'no_key');
   assert.throws(() => parseStooqCsv('Exceeded the daily hits limit'), (e: any) => e.code === 'rate_limited');
 });
 test('agregacja tygodniowa i miesięczna', () => {
@@ -77,7 +78,7 @@ test('awaria NBP → EBC jako źródło zapasowe', async () => {
   assert.equal(q.source, 'ecb'); assert.equal(q.data.price, 4.15);
 });
 test('nigdy nie podstawia danych DEMO: akcje bez klucza → błąd no_key', async () => {
-  mock(() => ({ status: 500, body: '' }));
+  mock((u) => (u.includes('stooq') ? { body: 'Get your apikey:\n1. Open' } : { status: 500, body: '' }));
   await assert.rejects(getQuote(inst('NVDA'), cfg()), (e: any) => e.code === 'no_key');
   await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'no_key');
   for (const i of CATALOG) await getQuote(i, cfg()).then((q) => assert.equal(q.mode, 'live'), () => {});
@@ -95,4 +96,9 @@ test('same kursy zamknięcia: ATR/ADX i formacje są puste, a nie zaniżone', ()
   assert.equal(p.last.atr, null); assert.equal(p.last.adx, null); assert.equal(p.trend.strength, 'nieokreślona');
   assert.equal(p.gaps.length + p.patterns.length, 0);
   assert.ok(p.last.rsi !== null);
+});
+test('Stooq bez klucza: gdy wydaje CSV, akcje działają', async () => {
+  mock((u) => { assert.ok(!u.includes('apikey')); return { body: 'Date,Open,High,Low,Close,Volume\n2026-12-18,122.5,124.86,121.8,123.64,5486293\n2026-12-21,124,125.56,122.2,124.4,1176998' }; });
+  const q = await getQuote(inst('PKN.WA'), cfg());
+  assert.equal(q.source, 'stooq'); assert.equal(q.data.price, 124.4); assert.ok(Math.abs(q.data.changePct! - 0.6147) < 0.001);
 });

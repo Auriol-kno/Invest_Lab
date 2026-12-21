@@ -30,7 +30,7 @@ export function liveProviders(cfg: AppConfig): MarketProvider[] {
   if (cfg.dataMode === 'demo') return [];
   const out: MarketProvider[] = [makeCoinbase(), makeNbp(rawCache), makeEcb(rawCache), makeCboe(rawCache), makeTreasury(rawCache), makeGoldApi()];
   if (cfg.fred.key) out.push(makeFred(cfg.fred.key, rawCache));
-  if (cfg.stooq.key) out.push(makeStooq(cfg.stooq.key, rawCache));
+  out.push(makeStooq(cfg.stooq.key, rawCache));
   if (cfg.finnhub.key) out.push(makeFinnhub({ key: cfg.finnhub.key }));
   if (cfg.twelvedata.key) out.push(makeTwelveData({ key: cfg.twelvedata.key, limiter: limiter('twelvedata', cfg.twelvedata.perMin, cfg.twelvedata.perDay) }));
   if (cfg.massive.key) out.push(makeMassive({ key: cfg.massive.key, limiter: limiter('massive', 5, 5000) }));
@@ -68,10 +68,11 @@ async function firstOk<T>(inst: Instrument, need: 'quote' | 'candles', interval:
     } catch (e) {
       if (!(e instanceof ProviderError)) throw e;
       if (e.code === 'plan' || (e.code === 'not_found' && p.id !== 'nbp')) denied.set(dk, Date.now() + DENY_MS);
+      if (e.code === 'no_key') denied.set(dk, Date.now() + 1800_000);
       if (!err || e.code === 'rate_limited' || e.code === 'network' || e.code === 'auth') err = e;
     }
   }
-  if (!err || err.code === 'plan' || err.code === 'not_found' || err.code === 'unsupported') throw noSource(inst, need, interval);
+  if (!err || err.code === 'plan' || err.code === 'not_found' || err.code === 'unsupported' || err.code === 'no_key') throw noSource(inst, need, interval);
   throw err;
 }
 
