@@ -36,6 +36,7 @@ textarea{width:100%;min-height:80px}label{display:flex;flex-direction:column;gap
 .tile{display:flex;flex-direction:column;gap:2px;cursor:pointer;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:11px 12px;color:inherit;font:inherit;min-width:0}
 .tile:hover{border-color:var(--acc)}.tile .nm{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .px{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
 .chg{font-variant-numeric:tabular-nums;font-weight:600}.chg.up{color:var(--up)}.chg.dn{color:var(--dn)}.chg.flat{color:var(--mut)}
+.tile .src{color:var(--mut);font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 .spark{height:26px;width:100%}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600;font-size:12px;text-transform:uppercase}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}

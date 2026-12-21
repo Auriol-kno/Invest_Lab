@@ -24,7 +24,7 @@ export interface Instrument {
   market: Market;
   currency: string; // waluta notowania
   sector?: string;
-  symbols: { twelvedata?: string; finnhub?: string; massive?: string };
+  symbols: { twelvedata?: string; finnhub?: string; massive?: string; stooq?: string; fred?: string; nbp?: string; coinbase?: string; goldapi?: string };
   /** Parametry generatora DEMO (syntetyczne — NIE są notowaniami). */
   demoBase: number;
   demoDailyVol: number; // dzienne odchylenie std (ułamek)
@@ -33,9 +33,10 @@ export interface Instrument {
 export interface Quote {
   id: string;
   price: number;
-  prevClose: number;
-  change: number;
-  changePct: number;
+  /** null = źródło podaje samą cenę, bez poprzedniego zamknięcia. */
+  prevClose: number | null;
+  change: number | null;
+  changePct: number | null;
   currency: string;
   asOf: number; // ms
   mode: DataMode;
@@ -49,6 +50,9 @@ export interface DataEnvelope<T> {
   fetchedAt: number;
   data: T;
   notice?: string;
+  sourceLabel?: string;
+  /** true = tylko kursy zamknięcia (bez O/H/L i wolumenu). */
+  closeOnly?: boolean;
 }
 
 export type Bias = 'bullish' | 'bearish' | 'neutral';

@@ -137,6 +137,11 @@ export const FEEDS: FeedDef[] = [
   { id: 'ecb', source: 'EBC — komunikaty prasowe', url: 'https://www.ecb.europa.eu/rss/press.html', verified: false },
   { id: 'boj', source: 'Bank Japonii — nowości', url: 'https://www.boj.or.jp/en/rss/whatsnew.xml', verified: false },
   { id: 'sec8k', source: 'SEC EDGAR — bieżące raporty 8-K', url: 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&count=40&output=atom', needsUA: true, verified: false },
+  { id: 'nbp', source: 'NBP — aktualności', url: 'https://nbp.pl/feed/', verified: false },
+  { id: 'eia', source: 'EIA — rynek energii', url: 'https://www.eia.gov/rss/todayinenergy.xml', verified: false },
+  { id: 'marketwatch', source: 'MarketWatch — najważniejsze', url: 'https://feeds.content.dowjones.io/public/rss/mw_topstories', verified: false },
+  { id: 'cnbc', source: 'CNBC — najważniejsze', url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html', verified: false },
+  { id: 'bankier', source: 'Bankier.pl — wiadomości', url: 'https://www.bankier.pl/rss/wiadomosci.xml', verified: false },
 ];
 
 export interface FeedStatus { id: string; source: string; ok: boolean; items: number; error?: string; ms: number; verifiedLive: boolean }

@@ -82,7 +82,7 @@ export function buildReport(i: ReportInput): AnalystReport {
   const add = (id: string, title: string, kind: SectionKind, lines: string[]) => sections.push({ n: sections.length + 1, id, title, kind, lines });
 
   // 1. Aktualna sytuacja
-  const chg = i.quote ? i.quote.changePct : ((price - prev) / prev) * 100;
+  const chg = i.quote?.changePct != null ? i.quote.changePct : ((price - prev) / prev) * 100;
   add('situation', 'Aktualna sytuacja', 'fakt', [
     `${inst.name} (${inst.id}): ostatnia cena ${n2(price)} ${inst.currency}, zmiana względem poprzedniej świecy ${pct(chg)} (stan na ${day(asOf)}).`,
     `Zakres ostatnich ${Math.min(candles.length, 250)} świec: ${n2(lo)} – ${n2(hi)}; cena jest ${pct(((price - hi) / hi) * 100)} względem maksimum i ${pct(((price - lo) / lo) * 100)} względem minimum.`,
@@ -174,7 +174,7 @@ export function buildReport(i: ReportInput): AnalystReport {
     plan.rewardRisk = risk > 0 ? (plan.target - price) / risk : undefined;
     planLines.push(`Poziom unieważnienia (stop): ${n2(plan.stop)}; poziom odniesienia do realizacji zysku: ${n2(plan.target)}${plan.rewardRisk !== undefined ? `; stosunek zysku do ryzyka ≈ ${n2(plan.rewardRisk, 1)}` : ''}.`);
     if (plan.rewardRisk !== undefined && plan.rewardRisk < 1.5) planLines.push('Stosunek zysku do ryzyka poniżej 1,5 — układ niekorzystny z perspektywy ryzyka.');
-  } else planLines.push('Za mało danych (ATR niedostępny), aby wyznaczyć poziomy.');
+  } else planLines.push('ATR niedostępny (źródło podaje tylko kursy zamknięcia lub historia jest za krótka) — nie wyznaczam poziomów wejścia i stopu.');
   planLines.push('Poziomy techniczne do rozważenia, nie rekomendacja. Stop nie gwarantuje wyjścia po zadanej cenie (luki).');
   add('plan', 'Potencjalne poziomy wejścia i wyjścia', 'wyliczenie', planLines);
 
@@ -192,7 +192,7 @@ export function buildReport(i: ReportInput): AnalystReport {
   // 13. Ocena ryzyka
   const cls: AnalystReport['risk']['class'] = annualVol === null ? 'nieokreślone' : annualVol < 15 ? 'niskie' : annualVol < 30 ? 'umiarkowane' : annualVol < 50 ? 'wysokie' : 'bardzo wysokie';
   const riskLines = [
-    `Zmienność zrealizowana: ${annualVol !== null ? `≈${n2(annualVol, 0)}% rocznie` : 'brak danych'}; ATR: ${atrPct !== null ? `${n2(atrPct)}% ceny` : 'brak danych'}; maksymalne obsunięcie w oknie: ${pct(mdd)}. Klasa ryzyka (wg zmienności): ${cls}.`,
+    `Zmienność zrealizowana: ${annualVol !== null ? `≈${n2(annualVol, 0)}% rocznie` : 'brak danych'}; ATR: ${atrPct !== null ? `${n2(atrPct)}% ceny` : 'niedostępny'}; maksymalne obsunięcie w oknie: ${pct(mdd)}. Klasa ryzyka (wg zmienności): ${cls}.`,
   ];
   if (sig !== null && i.maxLossPct) {
     const sh = (Math.exp(sig * Math.sqrt(hz.bars)) - 1) * 100;

@@ -24,7 +24,7 @@
   CandleChart.prototype.set = function (a) {
     this.data = a; var n = a.candles.length; var w = this.opts.bars || 120;
     this.view = { from: Math.max(0, n - w), to: n };
-    this.canvas.setAttribute('aria-label', 'Wykres świecowy ' + a.name + ', interwał ' + a.interval + (a.mode === 'demo' ? ' (dane DEMO)' : ''));
+    this.canvas.setAttribute('aria-label', (a.closeOnly ? 'Wykres liniowy ' : 'Wykres świecowy ') + a.name + ', interwał ' + a.interval + (a.mode === 'demo' ? ' (dane DEMO)' : ''));
     this.draw();
   };
   CandleChart.prototype.toggle = function (k, v) { this.show[k] = v; this.draw(); };
@@ -79,7 +79,7 @@
     var a = this.data, host = this.host; if (!a) return;
     var dpr = window.devicePixelRatio || 1, W = Math.max(280, host.clientWidth);
     var panels = [{ id: 'price', h: 1 }];
-    if (this.show.vol) panels.push({ id: 'vol', h: 0.22 });
+    if (this.show.vol && !(this.data && this.data.closeOnly)) panels.push({ id: 'vol', h: 0.22 });
     if (this.show.rsi) panels.push({ id: 'rsi', h: 0.3 });
     if (this.show.macd) panels.push({ id: 'macd', h: 0.3 });
     var H = Math.round(Math.max(300, Math.min(620, W * (W < 600 ? 0.95 : 0.52))) * (1 + (panels.length - 1) * 0.0) + (panels.length - 1) * (W < 600 ? 50 : 70));
@@ -117,8 +117,9 @@
     // poziomy
     var near = a.levels.slice().sort(function (p, q) { return Math.abs(p.price - lastPx) - Math.abs(q.price - lastPx); }).slice(0, 4);
     if (this.show.levels) near.forEach(function (lv) { if (lv.price < lo || lv.price > hi) return; var ly = Math.round(PY(lv.price)) + 0.5; g.setLineDash([5, 4]); g.strokeStyle = lv.kind === 'support' ? C.up : C.dn; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(x0, ly); g.lineTo(x1, ly); g.stroke(); g.globalAlpha = 1; g.setLineDash([]); g.fillStyle = lv.kind === 'support' ? C.up : C.dn; g.textAlign = 'left'; g.fillText((lv.kind === 'support' ? 'W ' : 'O ') + fmt(lv.price, d), x0 + 4, ly - 7); });
-    // świece
-    for (var c = v.from; c < v.to; c++) {
+    // świece (albo linia, gdy źródło podaje tylko kursy zamknięcia)
+    if (a.closeOnly) line(cs.map(function (r) { return r[4]; }), '#e6edf7', 1.8);
+    else for (var c = v.from; c < v.to; c++) {
       var o = cs[c][1], h = cs[c][2], l2 = cs[c][3], cl = cs[c][4], up = cl >= o, col = up ? C.up : C.dn, cx = X(c);
       g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1;
       g.beginPath(); g.moveTo(Math.round(cx) + 0.5, PY(h)); g.lineTo(Math.round(cx) + 0.5, PY(l2)); g.stroke();
@@ -165,7 +166,7 @@
     if (this.cross && this.cross.x >= x0 && this.cross.x <= x1) {
       var ci = this._idx(this.cross.x), cx2 = X(ci), cr = cs[ci];
       g.strokeStyle = 'rgba(143,163,196,.6)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cx2, padT); g.lineTo(cx2, H - padB); g.stroke(); g.setLineDash([]);
-      var txt = new Date(cr[0]).toISOString().slice(0, 10) + '  O ' + fmt(cr[1], d) + '  H ' + fmt(cr[2], d) + '  L ' + fmt(cr[3], d) + '  C ' + fmt(cr[4], d) + (cr[5] ? '  Wol ' + Math.round(cr[5]).toLocaleString('pl-PL') : '');
+      var txt = a.closeOnly ? new Date(cr[0]).toISOString().slice(0, 10) + '  ' + fmt(cr[4], d) : new Date(cr[0]).toISOString().slice(0, 10) + '  O ' + fmt(cr[1], d) + '  H ' + fmt(cr[2], d) + '  L ' + fmt(cr[3], d) + '  C ' + fmt(cr[4], d) + (cr[5] ? '  Wol ' + Math.round(cr[5]).toLocaleString('pl-PL') : '');
       g.font = '11px system-ui,sans-serif'; var tw = g.measureText(txt).width + 12; g.fillStyle = 'rgba(11,18,32,.92)'; g.fillRect(x0, padT, Math.min(tw, W - 8), 18); g.fillStyle = '#e6edf7'; g.textAlign = 'left'; g.fillText(txt, x0 + 6, padT + 9);
     }
   };

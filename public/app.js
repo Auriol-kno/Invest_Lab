@@ -54,16 +54,22 @@
   }
   function openSym(id, view) { S.sym = id; store('sym', id); location.hash = '#/' + (view || 'analysis'); if (location.hash === '#/' + (view || 'analysis')) route(); }
 
-  function demoNotice(modes) { if (modes.indexOf('demo') >= 0) banner('TRYB DEMO: ' + (S.health && S.health.dataMode === 'demo' ? 'dane są syntetyczne (wygenerowane), NIE są notowaniami rynkowymi. ' : 'część danych jest syntetyczna. ') + 'Ustaw klucze dostawców w .env, aby zobaczyć dane rzeczywiste.'); }
+  function demoNotice(modes) { if (modes.indexOf('demo') >= 0) banner('TRYB DEMO: dane są syntetyczne (wygenerowane), NIE są notowaniami rynkowymi. Usuń DATA_MODE=demo z konfiguracji serwera, aby zobaczyć dane rzeczywiste.'); }
+  function asOfText(q) { var d = new Date(q.asOf); return q.delayed ? d.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) : d.toLocaleString('pl-PL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }
+  function sessLabel(s) { return s.status === 'otwarta' ? '● otwarta' : s.status === 'przerwa' ? '◐ przerwa' : '○ zamknięta'; }
+  function keyHint(items) { return items.some(function (i) { return i.error && i.error.code === 'no_key'; }); }
+  function keyNote(what) { return h('p', { class: 'muted' }, what + ' Darmowy klucz dodasz w ustawieniach serwera — instrukcja jest w zakładce ', h('a', { href: '#/settings', text: 'Ustawienia' }), '.'); }
 
   // ---------- kafelki ----------
   function tile(it) {
-    if (it.error) return h('button', { class: 'tile', onclick: function () { openSym(it.id); } }, h('span', { class: 'nm', text: it.name || it.id }), h('span', { class: 'px muted', text: 'brak danych' }), h('span', { class: 'small err', text: it.error.message }));
+    if (it.error) return h('button', { class: 'tile', onclick: function () { openSym(it.id); } }, h('span', { class: 'nm', text: it.name || it.id }), h('span', { class: 'px muted', text: 'brak danych' }), h('span', { class: 'small muted', text: it.error.message }));
     var q = it.quote, d = it.kind === 'fx' ? 4 : it.price > 1000 ? 0 : 2;
     var t = h('button', { class: 'tile', onclick: function () { openSym(it.id); }, 'aria-label': it.name + ' ' + nf(q.price, d) + ', zmiana ' + pf(q.changePct) },
       h('span', { class: 'nm', text: it.name }), h('span', { class: 'px', text: nf(q.price, q.price > 1000 ? 0 : q.price < 10 ? 4 : 2) }),
-      h('span', { class: 'chg ' + cls(q.changePct), text: arrow(q.changePct) + pf(q.changePct) }));
+      h('span', { class: 'chg ' + cls(q.changePct), text: q.changePct == null ? 'zmiana: brak danych' : arrow(q.changePct) + pf(q.changePct) }));
+    if (it.notice) t.title = it.notice;
     if (it.spark) { var w = h('span', { class: 'spark-w', html: window.sparkSVG(it.spark, q.changePct >= 0) }); t.appendChild(w); }
+    t.appendChild(h('span', { class: 'src', text: (it.sourceLabel || it.source) + ' · ' + asOfText(q) }));
     return t;
   }
 
@@ -82,7 +88,7 @@
       var okItems = mk.items.filter(function (i) { return !i.error; }), failed = mk.items.length - okItems.length;
       main.textContent = '';
       main.appendChild(h('div', {}, h('h1', { text: 'Market Command Center' }), h('p', { class: 'lead', text: 'Stan rynku w jednym miejscu. Wszystko, co widzisz, ma oznaczone źródło i tryb danych.' })));
-      if (failed) main.appendChild(h('div', { class: 'card warn', style: 'margin-bottom:14px', role: 'status', text: failed + ' z ' + mk.items.length + ' instrumentów bez danych (limit dostawcy lub brak mapowania symbolu) — pokazuję tylko to, co dostawca zwrócił. Szczegóły: kafelki oznaczone „brak danych".' }));
+      if (failed) main.appendChild(h('div', { class: 'card warn', style: 'margin-bottom:14px', role: 'status', text: failed + ' z ' + mk.items.length + ' instrumentów nie ma teraz danych. Powód jest podany na kafelku.' }));
       main.appendChild(h('div', { class: 'tiles' }, mk.items.map(tile)));
       // ryzyko + sektory
       var rc = h('div', { class: 'card' }, h('h3', { text: 'Wskaźnik ryzyka rynku' }));
@@ -93,15 +99,17 @@
         risk.gauge.parts.forEach(function (p) { rc.appendChild(h('div', { class: 'small muted', text: p.label + ': ' + p.value + ' (waga ' + Math.round(p.weight * 100) + '%)' })); });
         rc.appendChild(h('p', { class: 'small muted', text: 'Heurystyka edukacyjna, nie prognoza. Nie jest limitem ryzyka Twojego portfela.' }));
       }
-      var sm = h('div', { class: 'card' }, h('h3', { text: 'Mapa sektorów (ETF-y SPDR, USA)' }), h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(120px,1fr))' }, sc.items.map(function (i) {
+      var sm = h('div', { class: 'card' }, h('h3', { text: 'Mapa sektorów (ETF-y SPDR, USA)' }), sc.items.every(function (i) { return i.error; }) && keyHint(sc.items) ? keyNote('Notowania ETF-ów wymagają darmowego klucza Finnhub.') : h('div', { class: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(120px,1fr))' }, sc.items.map(function (i) {
         return i.error ? h('div', { class: 'tile' }, h('span', { class: 'nm', text: i.name || i.id }), h('span', { class: 'small muted', text: 'brak danych' })) : h('button', { class: 'tile', onclick: function () { openSym(i.id); } }, h('span', { class: 'nm', text: i.name.replace(/^Sektor:\s*/, '') }), h('span', { class: 'chg ' + cls(i.quote.changePct), text: arrow(i.quote.changePct) + pf(i.quote.changePct) }));
       })));
       main.appendChild(h('div', { class: 'grid g2', style: 'margin-top:14px' }, rc, sm));
       // watchlista + wiadomości
       var wc = h('div', { class: 'card' }, h('h3', { text: 'Lista obserwowanych (największe ruchy)' }));
       var wl2 = wl.items.filter(function (i) { return !i.error; }).sort(function (a, b) { return Math.abs(b.quote.changePct) - Math.abs(a.quote.changePct); });
-      if (!wl2.length) wc.appendChild(h('p', { class: 'muted', text: 'Brak danych dla listy obserwowanych.' }));
+      var wlMiss = wl.items.filter(function (i) { return i.error; });
+      if (!wl2.length) wc.appendChild(keyHint(wl.items) ? keyNote('Kursy akcji wymagają darmowego klucza: Finnhub (USA) i Stooq (Polska, Niemcy, Japonia, Hongkong).') : h('p', { class: 'muted', text: 'Brak danych dla listy obserwowanych.' }));
       else wc.appendChild(h('div', { class: 'scroll-x' }, h('table', {}, h('tbody', {}, wl2.slice(0, 8).map(function (i) { return h('tr', { style: 'cursor:pointer', onclick: function () { openSym(i.id); } }, h('td', { text: i.id }), h('td', { class: 'muted', text: i.name }), h('td', { class: 'r', text: nf(i.quote.price) + ' ' + i.currency }), h('td', { class: 'r chg ' + cls(i.quote.changePct), text: pf(i.quote.changePct) })); })))));
+      if (wl2.length && wlMiss.length) wc.appendChild(h('p', { class: 'small muted', text: 'Bez danych: ' + wlMiss.map(function (i) { return i.id; }).join(', ') + '.' }));
       var nc = h('div', { class: 'card' }, h('h3', { text: 'Wiadomości' }, ' ', modeBadge(news.mode || 'demo')));
       if (news.error) nc.appendChild(h('p', { class: 'muted', text: news.error.message })); else nc.appendChild(newsList((news.items || []).slice(0, 5)));
       main.appendChild(h('div', { class: 'grid g2', style: 'margin-top:14px' }, wc, nc));
@@ -133,7 +141,7 @@
       if (n.groupSize > 1) tags.appendChild(h('span', { class: 'tag', text: '+' + (n.groupSize - 1) + ' podobnych' }));
       t.appendChild(tags);
       if (n.interpretation.mechanism) t.appendChild(h('div', { class: 'small muted', text: 'Interpretacja (reguły, hipoteza): ' + n.interpretation.mechanism }));
-      if (n.marketReaction) t.appendChild(h('div', { class: 'small', text: 'Reakcja rynku: ' + (n.marketReaction.text || '') }));
+      if (n.marketReaction) t.appendChild(h('div', { class: 'small', text: 'Reakcja rynku (' + n.marketReaction.symbol + '): ' + (n.marketReaction.changePctAfter != null ? pf(n.marketReaction.changePctAfter) + '. ' : '') + n.marketReaction.note }));
       return t;
     }));
   }
@@ -144,11 +152,11 @@
       var se = r[0], news = r[1]; demoNotice([news.mode]);
       main.textContent = '';
       main.appendChild(h('h1', { text: 'Radar rynku' })); main.appendChild(h('p', { class: 'lead', text: 'Sesje giełdowe, wiadomości z oficjalnych źródeł RSS i opóźnienie wykrycia. Alerty push/e-mail: Etap 2 (wymagają serwera z cyklicznym zadaniem).' }));
-      var sc = h('div', { class: 'card' }, h('h3', { text: 'Sesje' }), h('div', { class: 'scroll-x' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { text: 'Giełda' }), h('th', { text: 'Status' }), h('th', { text: 'Czas lokalny' }))), h('tbody', {}, se.sessions.map(function (s) { return h('tr', {}, h('td', { text: s.name }), h('td', { class: s.open ? 'chg up' : 'muted', text: s.open ? '● otwarta' : '○ zamknięta' }), h('td', { class: 'muted', text: s.localTime })); })))), h('p', { class: 'small muted', text: se.note }));
+      var sc = h('div', { class: 'card' }, h('h3', { text: 'Sesje' }), h('div', { class: 'scroll-x' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', { text: 'Giełda' }), h('th', { text: 'Status' }), h('th', { text: 'Czas lokalny' }))), h('tbody', {}, se.sessions.map(function (s) { return h('tr', {}, h('td', { text: s.name }), h('td', { class: s.status === 'otwarta' ? 'chg up' : 'muted', text: sessLabel(s) + (s.note ? ' (' + s.note + ')' : '') }), h('td', { class: 'muted', text: s.localTime })); })))), h('p', { class: 'small muted', text: se.note }));
       var lat = news.latency || {};
       var nc = h('div', { class: 'card' }, h('h3', { text: 'Wiadomości' }, ' ', modeBadge(news.mode)), news.notice ? h('p', { class: 'warn small', text: news.notice }) : null,
         h('p', { class: 'small muted', text: 'Mediana opóźnienia wykrycia (od publikacji do pobrania): ' + (lat.medianSec != null ? Math.round(lat.medianSec / 60) + ' min' : 'brak danych') + '. Dane odświeżane co ~10 min — to NIE jest strumień czasu rzeczywistego.' }), newsList(news.items));
-      var fs = h('div', { class: 'card' }, h('h3', { text: 'Status źródeł wiadomości' }), news.feedStatus && news.feedStatus.length ? h('table', {}, h('tbody', {}, news.feedStatus.map(function (f) { return h('tr', {}, h('td', { text: f.source }), h('td', { class: f.ok ? 'chg up' : 'chg dn', text: f.ok ? 'OK (' + f.items + ')' : 'błąd' }), h('td', { class: 'small muted', text: f.ok ? (f.verifiedLive ? 'zweryfikowane' : 'adapter niezweryfikowany na żywo') : f.error })); }))) : h('p', { class: 'muted', text: 'W trybie DEMO źródła nie są odpytywane.' }));
+      var fs = h('div', { class: 'card' }, h('h3', { text: 'Status źródeł wiadomości' }), news.feedStatus && news.feedStatus.length ? h('table', {}, h('tbody', {}, news.feedStatus.map(function (f) { return h('tr', {}, h('td', { text: f.source }), h('td', { class: f.ok ? 'chg up' : 'chg dn', text: f.ok ? 'OK (' + f.items + ')' : 'błąd' }), h('td', { class: 'small muted', text: f.ok ? 'odpowiada' : f.error })); }))) : h('p', { class: 'muted', text: 'W trybie DEMO źródła nie są odpytywane.' }));
       main.appendChild(h('div', { class: 'grid g2' }, sc, fs)); main.appendChild(h('div', { style: 'margin-top:14px' }, nc));
     });
   };
@@ -219,7 +227,7 @@
     return api('/analysis?symbol=' + encodeURIComponent(S.sym) + '&interval=' + S.interval + '&bench=%5EGSPC').then(function (a) {
       body.textContent = ''; demoNotice([a.mode]);
       var last = a.candles[a.candles.length - 1], prev = a.candles[a.candles.length - 2], chg = prev ? ((last[4] - prev[4]) / prev[4]) * 100 : 0;
-      body.appendChild(h('div', { class: 'row', style: 'margin-bottom:10px;align-items:center' }, h('div', { style: 'font-size:24px;font-weight:700', text: nf(last[4], last[4] < 10 ? 4 : 2) + ' ' + a.currency }), h('span', { class: 'chg ' + cls(chg), text: arrow(chg) + pf(chg) }), modeBadge(a.mode), h('span', { class: 'muted small', text: a.name + ' · ' + a.source + ' · ostatnia świeca ' + new Date(last[0]).toISOString().slice(0, 10) })));
+      body.appendChild(h('div', { class: 'row', style: 'margin-bottom:10px;align-items:center' }, h('div', { style: 'font-size:24px;font-weight:700', text: nf(last[4], last[4] < 10 ? 4 : 2) + ' ' + a.currency }), h('span', { class: 'chg ' + cls(chg), text: arrow(chg) + pf(chg) }), modeBadge(a.mode), h('span', { class: 'muted small', text: a.name + ' · ' + (a.sourceLabel || a.source) + ' · ostatnie dane ' + new Date(last[0]).toISOString().slice(0, 10) })));
       if (a.notice) body.appendChild(h('p', { class: 'small warn', text: a.notice }));
       var box = h('div', { class: 'chartbox' }); body.appendChild(box);
       var chart = new window.CandleChart(box, { bars: S.interval === '1d' ? 120 : 100 }); S.charts.push(chart); chart.set(a);
@@ -291,7 +299,7 @@
     return api('/portfolio/value', { body: { state: S.pf, correlations: true } }).then(function (r) {
       persist(r.state); var v = r.valuation, st = r.state, s = st.settings;
       main.textContent = '';
-      var modes = Object.keys(v.positions || {}).length ? [] : []; if (v.warnings.some(function (w) { return /DEMO/.test(w); })) banner('DANE DEMO: wyceny i transakcje oparte na syntetycznych cenach — wynik nie jest realny.');
+      var modes = Object.keys(v.positions || {}).length ? [] : []; if (v.warnings.some(function (w) { return /DEMO/.test(w); })) banner(S.health.dataMode === 'demo' ? 'DANE DEMO: wyceny i transakcje oparte na syntetycznych cenach — wynik nie jest realny.' : 'W portfelu są stare transakcje zawarte po cenach DEMO, więc wynik jest nieprawdziwy. Aby zacząć na prawdziwych cenach, zresetuj wirtualny portfel w Ustawieniach.');
       main.appendChild(h('h1', { text: 'Portfel Lab' })); main.appendChild(h('p', { class: 'lead', text: 'Wirtualny portfel (' + s.platform + ', rozliczenie w PLN). Invest Lab nie składa żadnych zleceń. Koszty i spread walutowy to ustawienia do zweryfikowania u brokera.' }));
       var pl = v.equityPLN - s.startingCapitalPLN, plp = (pl / s.startingCapitalPLN) * 100;
       main.appendChild(h('div', { class: 'grid g4' },
@@ -371,7 +379,14 @@
       var wl = h('input', { id: 'wl', type: 'text', value: S.watch.join(', '), style: 'width:100%' });
       main.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Lista obserwowanych' }), h('label', { for: 'wl' }, 'Symbole oddzielone przecinkami', wl), h('button', { class: 'btn ghost', style: 'margin-top:8px', text: 'Zapisz listę', onclick: function () { var ids = wl.value.split(',').map(function (x) { return x.trim(); }).filter(function (x) { return byId(x); }); if (ids.length) { S.watch = ids.slice(0, 20); store('watch', S.watch); banner('Zapisano ' + S.watch.length + ' symboli (nieznane pominięto).'); } } }), h('p', { class: 'small muted', text: 'Dostępne: ' + S.cat.instruments.map(function (i) { return i.id; }).join(', ') })));
       var ds = h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Status danych i integracji (klucze nigdy nie trafiają do przeglądarki)' }));
-      ds.appendChild(h('table', {}, h('tbody', {}, [['Tryb danych (DATA_MODE)', hl.dataMode], ['Twelve Data', hl.providers.twelvedata ? 'klucz ustawiony' : 'brak klucza'], ['Finnhub', hl.providers.finnhub ? 'klucz ustawiony' : 'brak klucza'], ['Massive (Polygon)', hl.providers.massive ? 'klucz ustawiony' : 'brak klucza'], ['FMP (fundamenty)', hl.providers.fmp ? 'klucz ustawiony (adapter: Etap 2)' : 'brak klucza'], ['FRED (makro)', hl.providers.fred ? 'klucz ustawiony (adapter: Etap 2)' : 'brak klucza'], ['Model AI', hl.ai.configured ? hl.ai.provider + ' — skonfigurowany' : 'nieskonfigurowany (raporty regułowe działają)'], ['Wydatki AI w tym miesiącu', '$' + nf(hl.aiSpend.usd, 4)], ['Supabase', hl.supabase ? 'skonfigurowany' : 'nie — stan portfela w localStorage przeglądarki']].map(function (r) { return h('tr', {}, h('td', { text: r[0] }), h('td', { class: 'muted', text: r[1] })); }))));
+      ds.appendChild(h('table', {}, h('tbody', {}, [['Tryb danych', hl.dataMode === 'demo' ? 'DEMO (syntetyczne)' : 'dane rzeczywiste'], ['Aktywne źródła notowań', hl.liveProviders.map(function (p) { return p.label; }).join(', ') || 'brak'], ['Stooq', hl.providers.stooq ? 'klucz ustawiony' : 'brak klucza'], ['Twelve Data', hl.providers.twelvedata ? 'klucz ustawiony' : 'brak klucza'], ['Finnhub', hl.providers.finnhub ? 'klucz ustawiony' : 'brak klucza'], ['Massive (Polygon)', hl.providers.massive ? 'klucz ustawiony' : 'brak klucza'], ['FMP (fundamenty)', hl.providers.fmp ? 'klucz ustawiony (adapter: Etap 2)' : 'brak klucza'], ['FRED (makro)', hl.providers.fred ? 'klucz ustawiony (adapter: Etap 2)' : 'brak klucza'], ['Model AI', hl.ai.configured ? hl.ai.provider + ' — skonfigurowany' : 'nieskonfigurowany (raporty regułowe działają)'], ['Wydatki AI w tym miesiącu', '$' + nf(hl.aiSpend.usd, 4)], ['Supabase', hl.supabase ? 'skonfigurowany' : 'nie — stan portfela w localStorage przeglądarki']].map(function (r) { return h('tr', {}, h('td', { text: r[0] }), h('td', { class: 'muted', text: r[1] })); }))));
+      ds.appendChild(h('h3', { style: 'margin-top:14px', text: 'Darmowe klucze do notowań akcji' }));
+      ds.appendChild(h('table', {}, h('tbody', {}, [
+        ['FINNHUB_API_KEY', 'https://finnhub.io/register', 'finnhub.io', 'bieżące kursy akcji i ETF-ów z USA, wiadomości o spółkach'],
+        ['TWELVEDATA_API_KEY', 'https://twelvedata.com/register', 'twelvedata.com', 'świece i wykresy akcji z USA, także 15 min i 1 godz.'],
+        ['STOOQ_API_KEY', 'https://stooq.com/q/d/?s=pkn&get_apikey', 'stooq.com', 'GPW, DAX, WIG20, Tokio, Hongkong, złoto i srebro (dane dzienne)']
+      ].map(function (k) { return h('tr', {}, h('td', {}, h('code', { text: k[0] })), h('td', {}, h('a', { href: k[1], target: '_blank', rel: 'noopener noreferrer', text: k[2] })), h('td', { class: 'muted', text: k[3] })); }))));
+      ds.appendChild(h('p', { class: 'small muted', text: 'Klucze wpisz w Vercel → projekt → Settings → Environment Variables, a potem uruchom Redeploy. Nie podawaj ich w tej aplikacji ani na czacie.' }));
       main.appendChild(ds);
       main.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Dane lokalne' }), h('div', { class: 'row' }, h('button', { class: 'btn ghost', text: 'Eksportuj portfel (JSON)', onclick: function () { var a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(S.pf, null, 2)], { type: 'application/json' })), download: 'invest-lab-portfel.json' }); a.click(); } }), h('button', { class: 'btn sell', text: 'Zresetuj wirtualny portfel', onclick: function () { if (confirm('Usunąć wirtualny portfel, transakcje i dziennik z tej przeglądarki? Tej operacji nie można cofnąć.')) { S.pf = null; store('pf', null); try { localStorage.removeItem('il_pf'); } catch (e) { } route(); } } }))));
     });
@@ -380,14 +395,14 @@
   // ---------- start ----------
   function tick() { $('#clock').textContent = new Date().toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }); }
   function sessionsBar() {
-    api('/sessions').then(function (r) { var b = $('#sessions'); b.textContent = ''; r.sessions.forEach(function (s) { b.appendChild(h('span', { class: 'sess ' + (s.open ? 'open' : ''), text: (s.open ? '● ' : '○ ') + s.name })); }); }).catch(function () { });
+    api('/sessions').then(function (r) { var b = $('#sessions'); b.textContent = ''; r.sessions.forEach(function (s) { b.appendChild(h('span', { class: 'sess ' + (s.status === 'otwarta' ? 'open' : ''), title: sessLabel(s).slice(2), text: sessLabel(s).slice(0, 2) + s.name })); }); }).catch(function () { });
   }
   function init() {
     buildNav(); tick(); setInterval(tick, 30000);
     $('#refreshBtn').addEventListener('click', function () { route(); sessionsBar(); });
     Promise.all([api('/catalog'), api('/health')]).then(function (r) {
       S.cat = r[0]; S.health = r[1]; if (!S.watch) S.watch = S.cat.watchlist.slice();
-      var mb = $('#modeBadge'); mb.textContent = S.health.dataMode === 'demo' ? 'DEMO' : S.health.liveProviders.length ? 'LIVE: ' + S.health.liveProviders.join(', ') : 'DEMO (brak kluczy)'; mb.className = 'badge ' + (S.health.liveProviders.length && S.health.dataMode !== 'demo' ? 'live' : 'demo');
+      var mb = $('#modeBadge'); mb.textContent = S.health.dataMode === 'demo' ? 'DEMO' : 'DANE RZECZYWISTE · źródła: ' + S.health.liveProviders.length; mb.className = 'badge ' + (S.health.liveProviders.length && S.health.dataMode !== 'demo' ? 'live' : 'demo');
       sessionsBar(); window.addEventListener('hashchange', route); route();
     }).catch(function (e) { main.textContent = ''; main.appendChild(errBox(e)); });
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(function () { });

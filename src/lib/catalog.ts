@@ -7,38 +7,38 @@ const I = (x: Instrument): Instrument => x;
 
 export const CATALOG: Instrument[] = [
   // --- Indeksy ---
-  I({ id: '^GSPC', name: 'S&P 500', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'SPX', finnhub: '^GSPC' }, demoBase: 7000, demoDailyVol: 0.009 }),
-  I({ id: '^IXIC', name: 'Nasdaq Composite', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'IXIC', finnhub: '^IXIC' }, demoBase: 23000, demoDailyVol: 0.012 }),
-  I({ id: '^DJI', name: 'Dow Jones', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'DJI', finnhub: '^DJI' }, demoBase: 48000, demoDailyVol: 0.008 }),
-  I({ id: '^N225', name: 'Nikkei 225', kind: 'index', market: 'JP', currency: 'JPY', symbols: { twelvedata: 'N225', finnhub: '^N225' }, demoBase: 45000, demoDailyVol: 0.011 }),
-  I({ id: '^GDAXI', name: 'DAX', kind: 'index', market: 'EU', currency: 'EUR', symbols: { twelvedata: 'DAX', finnhub: '^GDAXI' }, demoBase: 24000, demoDailyVol: 0.009 }),
-  I({ id: 'WIG20', name: 'WIG20', kind: 'index', market: 'PL', currency: 'PLN', symbols: { twelvedata: 'WIG20' }, demoBase: 2800, demoDailyVol: 0.01 }),
+  I({ id: '^GSPC', name: 'S&P 500', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'SPX', finnhub: '^GSPC', stooq: '^spx', fred: 'SP500' }, demoBase: 7000, demoDailyVol: 0.009 }),
+  I({ id: '^IXIC', name: 'Nasdaq Composite', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'IXIC', finnhub: '^IXIC', stooq: '^ndq', fred: 'NASDAQCOM' }, demoBase: 23000, demoDailyVol: 0.012 }),
+  I({ id: '^DJI', name: 'Dow Jones', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'DJI', finnhub: '^DJI', stooq: '^dji', fred: 'DJIA' }, demoBase: 48000, demoDailyVol: 0.008 }),
+  I({ id: '^N225', name: 'Nikkei 225', kind: 'index', market: 'JP', currency: 'JPY', symbols: { twelvedata: 'N225', finnhub: '^N225', stooq: '^nkx', fred: 'NIKKEI225' }, demoBase: 45000, demoDailyVol: 0.011 }),
+  I({ id: '^GDAXI', name: 'DAX', kind: 'index', market: 'EU', currency: 'EUR', symbols: { twelvedata: 'DAX', finnhub: '^GDAXI', stooq: '^dax' }, demoBase: 24000, demoDailyVol: 0.009 }),
+  I({ id: 'WIG20', name: 'WIG20', kind: 'index', market: 'PL', currency: 'PLN', symbols: { twelvedata: 'WIG20', stooq: 'wig20' }, demoBase: 2800, demoDailyVol: 0.01 }),
   // --- Surowce, krypto, zmienność, rentowności ---
-  I({ id: 'XAU/USD', name: 'Złoto', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAU/USD' }, demoBase: 3900, demoDailyVol: 0.01 }),
-  I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD' }, demoBase: 48, demoDailyVol: 0.017 }),
-  I({ id: 'WTI', name: 'Ropa WTI', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'WTI/USD' }, demoBase: 80, demoDailyVol: 0.02 }),
-  I({ id: 'BTC/USD', name: 'Bitcoin', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'BTC/USD' }, demoBase: 95000, demoDailyVol: 0.028 }),
-  I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX' }, demoBase: 18, demoDailyVol: 0.05 }),
-  I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y' }, demoBase: 4.2, demoDailyVol: 0.012 }),
+  I({ id: 'XAU/USD', name: 'Złoto', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAU/USD', stooq: 'xauusd', nbp: 'gold' }, demoBase: 3900, demoDailyVol: 0.01 }),
+  I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD', stooq: 'xagusd', goldapi: 'XAG' }, demoBase: 48, demoDailyVol: 0.017 }),
+  I({ id: 'WTI', name: 'Ropa WTI', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'WTI/USD', stooq: 'cl.f', fred: 'DCOILWTICO' }, demoBase: 80, demoDailyVol: 0.02 }),
+  I({ id: 'BTC/USD', name: 'Bitcoin', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'BTC/USD', coinbase: 'BTC-USD' }, demoBase: 95000, demoDailyVol: 0.028 }),
+  I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX', fred: 'VIXCLS' }, demoBase: 18, demoDailyVol: 0.05 }),
+  I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y', fred: 'DGS10' }, demoBase: 4.2, demoDailyVol: 0.012 }),
   // --- Waluty ---
-  I({ id: 'USD/PLN', name: 'USD/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'USD/PLN' }, demoBase: 3.7, demoDailyVol: 0.004 }),
-  I({ id: 'EUR/PLN', name: 'EUR/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'EUR/PLN' }, demoBase: 4.25, demoDailyVol: 0.003 }),
+  I({ id: 'USD/PLN', name: 'USD/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'USD/PLN', nbp: 'usd' }, demoBase: 3.7, demoDailyVol: 0.004 }),
+  I({ id: 'EUR/PLN', name: 'EUR/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'EUR/PLN', nbp: 'eur' }, demoBase: 4.25, demoDailyVol: 0.003 }),
   I({ id: 'USD/JPY', name: 'USD/JPY', kind: 'fx', market: 'GLOBAL', currency: 'JPY', symbols: { twelvedata: 'USD/JPY' }, demoBase: 150, demoDailyVol: 0.005 }),
   I({ id: 'USD/HKD', name: 'USD/HKD', kind: 'fx', market: 'GLOBAL', currency: 'HKD', symbols: { twelvedata: 'USD/HKD' }, demoBase: 7.8, demoDailyVol: 0.0004 }),
   I({ id: 'USD/KRW', name: 'USD/KRW', kind: 'fx', market: 'GLOBAL', currency: 'KRW', symbols: { twelvedata: 'USD/KRW' }, demoBase: 1400, demoDailyVol: 0.005 }),
   // --- Akcje (kandydaci do watchlisty; dostępność w Revolut do potwierdzenia ręcznie) ---
-  I({ id: 'NVDA', name: 'NVIDIA', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'NVDA', finnhub: 'NVDA', massive: 'NVDA' }, demoBase: 140, demoDailyVol: 0.026 }),
-  I({ id: 'MSFT', name: 'Microsoft', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'MSFT', finnhub: 'MSFT', massive: 'MSFT' }, demoBase: 430, demoDailyVol: 0.014 }),
-  I({ id: 'AAPL', name: 'Apple', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'AAPL', finnhub: 'AAPL', massive: 'AAPL' }, demoBase: 230, demoDailyVol: 0.015 }),
-  I({ id: 'AMZN', name: 'Amazon', kind: 'stock', market: 'US', currency: 'USD', sector: 'Konsumpcyjne cykliczne', symbols: { twelvedata: 'AMZN', finnhub: 'AMZN', massive: 'AMZN' }, demoBase: 200, demoDailyVol: 0.018 }),
-  I({ id: 'TSM', name: 'TSMC (ADR)', kind: 'stock', market: 'ASIA', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'TSM', finnhub: 'TSM', massive: 'TSM' }, demoBase: 190, demoDailyVol: 0.021 }),
-  I({ id: 'ASML', name: 'ASML (ADR)', kind: 'stock', market: 'EU', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'ASML', finnhub: 'ASML', massive: 'ASML' }, demoBase: 700, demoDailyVol: 0.02 }),
-  I({ id: 'SAP.DE', name: 'SAP', kind: 'stock', market: 'EU', currency: 'EUR', sector: 'Technologia', symbols: { twelvedata: 'SAP|XETR', finnhub: 'SAP.DE' }, demoBase: 230, demoDailyVol: 0.015 }),
-  I({ id: '7203.T', name: 'Toyota Motor', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Motoryzacja', symbols: { twelvedata: '7203|XTKS', finnhub: '7203.T' }, demoBase: 2800, demoDailyVol: 0.014 }),
-  I({ id: '6758.T', name: 'Sony Group', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Elektronika użytkowa', symbols: { twelvedata: '6758|XTKS', finnhub: '6758.T' }, demoBase: 3400, demoDailyVol: 0.016 }),
-  I({ id: '0700.HK', name: 'Tencent', kind: 'stock', market: 'ASIA', currency: 'HKD', sector: 'Usługi komunikacyjne', symbols: { twelvedata: '0700|XHKG', finnhub: '0700.HK' }, demoBase: 500, demoDailyVol: 0.018 }),
+  I({ id: 'NVDA', name: 'NVIDIA', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'NVDA', finnhub: 'NVDA', massive: 'NVDA', stooq: 'nvda.us' }, demoBase: 140, demoDailyVol: 0.026 }),
+  I({ id: 'MSFT', name: 'Microsoft', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'MSFT', finnhub: 'MSFT', massive: 'MSFT', stooq: 'msft.us' }, demoBase: 430, demoDailyVol: 0.014 }),
+  I({ id: 'AAPL', name: 'Apple', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'AAPL', finnhub: 'AAPL', massive: 'AAPL', stooq: 'aapl.us' }, demoBase: 230, demoDailyVol: 0.015 }),
+  I({ id: 'AMZN', name: 'Amazon', kind: 'stock', market: 'US', currency: 'USD', sector: 'Konsumpcyjne cykliczne', symbols: { twelvedata: 'AMZN', finnhub: 'AMZN', massive: 'AMZN', stooq: 'amzn.us' }, demoBase: 200, demoDailyVol: 0.018 }),
+  I({ id: 'TSM', name: 'TSMC (ADR)', kind: 'stock', market: 'ASIA', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'TSM', finnhub: 'TSM', massive: 'TSM', stooq: 'tsm.us' }, demoBase: 190, demoDailyVol: 0.021 }),
+  I({ id: 'ASML', name: 'ASML (ADR)', kind: 'stock', market: 'EU', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'ASML', finnhub: 'ASML', massive: 'ASML', stooq: 'asml.us' }, demoBase: 700, demoDailyVol: 0.02 }),
+  I({ id: 'SAP.DE', name: 'SAP', kind: 'stock', market: 'EU', currency: 'EUR', sector: 'Technologia', symbols: { twelvedata: 'SAP|XETR', finnhub: 'SAP.DE', stooq: 'sap.de' }, demoBase: 230, demoDailyVol: 0.015 }),
+  I({ id: '7203.T', name: 'Toyota Motor', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Motoryzacja', symbols: { twelvedata: '7203|XTKS', finnhub: '7203.T', stooq: '7203.jp' }, demoBase: 2800, demoDailyVol: 0.014 }),
+  I({ id: '6758.T', name: 'Sony Group', kind: 'stock', market: 'JP', currency: 'JPY', sector: 'Elektronika użytkowa', symbols: { twelvedata: '6758|XTKS', finnhub: '6758.T', stooq: '6758.jp' }, demoBase: 3400, demoDailyVol: 0.016 }),
+  I({ id: '0700.HK', name: 'Tencent', kind: 'stock', market: 'ASIA', currency: 'HKD', sector: 'Usługi komunikacyjne', symbols: { twelvedata: '0700|XHKG', finnhub: '0700.HK', stooq: '700.hk' }, demoBase: 500, demoDailyVol: 0.018 }),
   I({ id: '005930.KS', name: 'Samsung Electronics', kind: 'stock', market: 'ASIA', currency: 'KRW', sector: 'Technologia', symbols: { twelvedata: '005930|XKRX', finnhub: '005930.KS' }, demoBase: 70000, demoDailyVol: 0.016 }),
-  I({ id: 'PKN.WA', name: 'Orlen', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Energia', symbols: { twelvedata: 'PKN|XWAR' }, demoBase: 75, demoDailyVol: 0.014 }),
+  I({ id: 'PKN.WA', name: 'Orlen', kind: 'stock', market: 'PL', currency: 'PLN', sector: 'Energia', symbols: { twelvedata: 'PKN|XWAR', stooq: 'pkn' }, demoBase: 75, demoDailyVol: 0.014 }),
   // --- ETF-y sektorowe USA (mapa sektorów) ---
   ...(
     [
@@ -54,7 +54,7 @@ export const CATALOG: Instrument[] = [
       ['XLRE', 'Nieruchomości', 42],
       ['XLC', 'Usługi komunikacyjne', 100],
     ] as const
-  ).map(([sym, sector, base]) => I({ id: sym, name: `Sektor: ${sector}`, kind: 'etf', market: 'US', currency: 'USD', sector, symbols: { twelvedata: sym, finnhub: sym, massive: sym }, demoBase: base, demoDailyVol: 0.011 })),
+  ).map(([sym, sector, base]) => I({ id: sym, name: `Sektor: ${sector}`, kind: 'etf', market: 'US', currency: 'USD', sector, symbols: { twelvedata: sym, finnhub: sym, massive: sym, stooq: `${sym.toLowerCase()}.us` }, demoBase: base, demoDailyVol: 0.011 })),
 ];
 
 const BY_ID = new Map(CATALOG.map((i) => [i.id, i]));

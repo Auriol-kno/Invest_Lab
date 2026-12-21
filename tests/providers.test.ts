@@ -1,0 +1,92 @@
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { getInstrument, CATALOG } from '../src/lib/catalog';
+import { getConfig } from '../src/lib/config';
+import { analyze } from '../src/lib/indicators';
+import { getCandles, getQuote, resetProviderState } from '../src/lib/providers';
+import { aggregate, closeCandle, quoteFromDaily } from '../src/lib/providers/daily';
+import { goldToUsdOz, nbpChunks, parseCoinbaseCandles, parseFrankfurter, parseFredCsv, parseGoldApi } from '../src/lib/providers/free';
+import { parseStooqCsv } from '../src/lib/providers/stooq';
+
+const inst = (id: string) => getInstrument(id)!;
+const realFetch = globalThis.fetch;
+const calls: string[] = [];
+const mock = (fn: (url: string) => { status?: number; body: string }) => {
+  calls.length = 0; resetProviderState();
+  globalThis.fetch = (async (u: any) => { calls.push(String(u)); const r = fn(String(u)); return new Response(r.body, { status: r.status ?? 200 }); }) as any;
+};
+afterEach(() => { globalThis.fetch = realFetch; });
+const cfg = (env: Record<string, string> = {}) => getConfig(env as any);
+const fredCsv = (id: string, n = 300) => `observation_date,${id}\n` + Array.from({ length: n }, (_, i) => `${new Date(Date.now() - (n - i) * 86400000).toISOString().slice(0, 10)},${7000 + i}`).join('\n');
+
+test('FRED CSV: braki (puste i „.") są pomijane, HTML odrzucany', () => {
+  const c = parseFredCsv('observation_date,SP500\n2026-12-16,6974.08\n2026-12-17,\n2026-12-18,.\n2026-12-21,7196.60');
+  assert.deepEqual(c.map((x) => x.c), [6974.08, 7196.6]);
+  assert.throws(() => parseFredCsv('<html>blocked</html>'));
+});
+test('EBC: sortowanie po dacie i zmiana procentowa', () => {
+  const c = parseFrankfurter({ rates: { '2026-12-18': { JPY: 161.5 }, '2026-12-17': { JPY: 160 } } }, 'JPY');
+  const q = quoteFromDaily(inst('USD/JPY'), c, 'ecb');
+  assert.equal(q.price, 161.5);
+  assert.ok(Math.abs(q.changePct! - 0.9375) < 1e-9);
+  assert.equal(q.delayed, true);
+});
+test('Coinbase: kolejność pól [t, low, high, open, close, vol]', () => {
+  assert.deepEqual(parseCoinbaseCandles([[1, 10, 20, 12, 18, 5]]), [{ t: 1000, l: 10, h: 20, o: 12, c: 18, v: 5 }]);
+});
+test('NBP: zakres dzielony na okna ≤ 93 dni, bez dziur i nakładania', () => {
+  const ch = nbpChunks(450, Date.UTC(2026, 11, 21));
+  assert.equal(ch.length, 5);
+  for (const [a, b] of ch) assert.ok((Date.parse(b) - Date.parse(a)) / 86400000 <= 93);
+  for (let i = 1; i < ch.length; i++) assert.equal(Date.parse(ch[i - 1][0]) - Date.parse(ch[i][1]), 86400000);
+});
+test('złoto NBP: PLN/g → USD/uncję kursem sprzed dnia publikacji', () => {
+  const c = goldToUsdOz([{ data: '2026-12-21', cena: 500 }], [closeCandle('2026-12-18', 4), closeCandle('2026-12-21', 5)]);
+  assert.ok(Math.abs(c[0].c - (500 * 31.1034768) / 4) < 1e-6);
+});
+test('srebro: brak poprzedniego zamknięcia = null, nie 0%', () => {
+  const q = parseGoldApi({ price: 42.9, updatedAt: '2026-12-20T18:42:31Z' }, inst('XAG/USD'));
+  assert.equal(q.changePct, null);
+});
+test('Stooq: CSV, zły klucz i limit', () => {
+  assert.equal(parseStooqCsv('Date,Open,High,Low,Close,Volume\n2026-12-18,1,3,0.5,2,100')[0].h, 3);
+  assert.throws(() => parseStooqCsv('Get your apikey:\n1. Open'), (e: any) => e.code === 'auth');
+  assert.throws(() => parseStooqCsv('Exceeded the daily hits limit'), (e: any) => e.code === 'rate_limited');
+});
+test('agregacja tygodniowa i miesięczna', () => {
+  const d = ['2026-11-30', '2026-12-04', '2026-12-07'].map((x, i) => closeCandle(x, i + 1));
+  assert.deepEqual(aggregate(d, '1w').map((x) => [x.o, x.h, x.c]), [[1, 2, 2], [3, 3, 3]]);
+  assert.equal(aggregate(d, '1mo').length, 2);
+});
+test('bez kluczy: S&P 500 z FRED jako dane rzeczywiste', async () => {
+  mock(() => ({ body: fredCsv('SP500') }));
+  const q = await getQuote(inst('^GSPC'), cfg());
+  assert.equal(q.mode, 'live'); assert.equal(q.source, 'fred'); assert.equal(q.data.price, 7299);
+  assert.equal((await getCandles(inst('^GSPC'), '1d', 260, cfg())).data.length, 260);
+  assert.equal(calls.length, 1, 'kwotowanie i świece korzystają z jednego zapytania');
+});
+test('awaria NBP → EBC jako źródło zapasowe', async () => {
+  mock((u) => (u.includes('nbp.pl') ? { status: 500, body: '' } : { body: JSON.stringify({ rates: { '2026-12-17': { PLN: 4.1 }, '2026-12-18': { PLN: 4.15 } } }) }));
+  const q = await getQuote(inst('USD/PLN'), cfg());
+  assert.equal(q.source, 'ecb'); assert.equal(q.data.price, 4.15);
+});
+test('nigdy nie podstawia danych DEMO: akcje bez klucza → błąd no_key', async () => {
+  mock(() => ({ status: 500, body: '' }));
+  await assert.rejects(getQuote(inst('NVDA'), cfg()), (e: any) => e.code === 'no_key');
+  await assert.rejects(getQuote(inst('PKN.WA'), cfg()), (e: any) => e.code === 'no_key');
+  for (const i of CATALOG) await getQuote(i, cfg()).then((q) => assert.equal(q.mode, 'live'), () => {});
+});
+test('odmowa planu jest zapamiętana i nie zużywa limitu ponownie', async () => {
+  mock((u) => (u.includes('finnhub') ? { status: 403, body: '' } : { body: JSON.stringify({ close: '180', previous_close: '178', timestamp: 1797866000 }) }));
+  const c = cfg({ FINNHUB_API_KEY: 'x', TWELVEDATA_API_KEY: 'y' });
+  assert.equal((await getQuote(inst('NVDA'), c)).source, 'twelvedata');
+  await getQuote(inst('NVDA'), c);
+  assert.equal(calls.filter((u) => u.includes('finnhub')).length, 1);
+});
+test('same kursy zamknięcia: ATR/ADX i formacje są puste, a nie zaniżone', () => {
+  const c = Array.from({ length: 260 }, (_, i) => closeCandle(new Date(Date.UTC(2026, 0, 1) + i * 86400000).toISOString().slice(0, 10), 100 + Math.sin(i)));
+  const p = analyze(c, { closeOnly: true });
+  assert.equal(p.last.atr, null); assert.equal(p.last.adx, null); assert.equal(p.trend.strength, 'nieokreślona');
+  assert.equal(p.gaps.length + p.patterns.length, 0);
+  assert.ok(p.last.rsi !== null);
+});

@@ -16,7 +16,7 @@ export function parseFinnhubQuote(json: any, inst: Instrument): Quote {
 export function makeFinnhub(opts: { key: string }): MarketProvider {
   return {
     id: 'finnhub', label: 'Finnhub', mode: 'live',
-    supportsQuote: (i) => !!i.symbols.finnhub && (i.market === 'US' || i.kind === 'stock' || i.kind === 'etf'),
+    supportsQuote: (i) => !!i.symbols.finnhub && i.currency === 'USD' && (i.kind === 'stock' || i.kind === 'etf') /* darmowy plan: tylko giełdy USA */,
     supportsCandles: () => false,
     async getQuote(inst) {
       const url = `${BASE}/quote?symbol=${encodeURIComponent(inst.symbols.finnhub!)}`;

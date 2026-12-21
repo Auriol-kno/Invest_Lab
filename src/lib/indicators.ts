@@ -373,7 +373,7 @@ export function candlePatterns(c: Candle[], lookback = 10): CandlePattern[] {
 
 export interface Trend {
   direction: 'wzrostowy' | 'spadkowy' | 'boczny';
-  strength: 'słaby' | 'umiarkowany' | 'silny';
+  strength: 'słaby' | 'umiarkowany' | 'silny' | 'nieokreślona';
   reasons: string[];
 }
 
@@ -412,7 +412,7 @@ function crossedRecently(a: Series, b: Series, bars: number): 'up' | 'down' | nu
   return null;
 }
 
-export function analyze(c: Candle[], opts: { bench?: Candle[]; intraday?: boolean; periodsPerYear?: number } = {}): TechnicalPack {
+export function analyze(c: Candle[], opts: { bench?: Candle[]; intraday?: boolean; periodsPerYear?: number; closeOnly?: boolean } = {}): TechnicalPack {
   const closes = c.map((x) => x.c);
   const notes: string[] = [];
   const s: Record<string, Series> = {};
@@ -437,6 +437,11 @@ export function analyze(c: Candle[], opts: { bench?: Candle[]; intraday?: boolea
   s.adx = ad.adx;
   s.plusDI = ad.plusDI;
   s.minusDI = ad.minusDI;
+  if (opts.closeOnly) {
+    // Bez H/L te wskaźniki byłyby zaniżone — lepiej pokazać brak danych niż fałszywą liczbę.
+    for (const k of ['atr', 'adx', 'plusDI', 'minusDI']) s[k] = c.map(() => null);
+    notes.push('Źródło podaje tylko kursy zamknięcia: ATR, ADX, luki i formacje świecowe są niedostępne.');
+  }
   const mo = momentum(closes, 10);
   s.momentum = mo.abs;
   s.roc10 = mo.roc;
@@ -470,13 +475,13 @@ export function analyze(c: Candle[], opts: { bench?: Candle[]; intraday?: boolea
     if (sma20 > sma50) { score += 1; reasons.push('SMA20 powyżej SMA50'); } else { score -= 1; reasons.push('SMA20 poniżej SMA50'); }
   }
   const adxLast = last.adx;
-  let strength: Trend['strength'] = 'słaby';
+  let strength: Trend['strength'] = opts.closeOnly ? 'nieokreślona' : 'słaby';
   if (adxLast !== null && adxLast !== undefined) {
     strength = adxLast >= 40 ? 'silny' : adxLast >= 25 ? 'umiarkowany' : 'słaby';
     reasons.push(`ADX ${f(adxLast, 1)}`);
   }
   const direction: Trend['direction'] = score >= 2 ? 'wzrostowy' : score <= -2 ? 'spadkowy' : 'boczny';
-  if (direction === 'boczny' && (adxLast ?? 0) < 20) strength = 'słaby';
+  if (!opts.closeOnly && direction === 'boczny' && (adxLast ?? 0) < 20) strength = 'słaby';
   const trend: Trend = { direction, strength, reasons };
 
   // --- Sygnały ---------------------------------------------------------------------------------
@@ -528,9 +533,9 @@ export function analyze(c: Candle[], opts: { bench?: Candle[]; intraday?: boolea
   }
 
   const lv = supportResistance(c);
-  const gp = gaps(c);
+  const gp = opts.closeOnly ? [] : gaps(c);
   const bo = breakouts(c);
-  const pt = candlePatterns(c);
+  const pt = opts.closeOnly ? [] : candlePatterns(c);
   const lastBo = bo.filter((b) => b.index >= c.length - 5).pop();
   if (lastBo) signals.push({ id: 'breakout', label: lastBo.dir === 'up' ? 'Wybicie w górę' : 'Wybicie w dół', bias: lastBo.dir === 'up' ? 'bullish' : 'bearish', explanation: `Zamknięcie ${lastBo.dir === 'up' ? 'powyżej' : 'poniżej'} ${f(lastBo.level)} (ekstremum z 20 świec). Status: ${lastBo.status}${lastBo.volumeConfirmed === true ? ', z potwierdzeniem wolumenem' : lastBo.volumeConfirmed === false ? ', bez potwierdzenia wolumenem' : ''}. Część wybić okazuje się fałszywa.` });
 

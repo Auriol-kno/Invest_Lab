@@ -17,7 +17,7 @@ import { sessionStatus } from '../lib/sessions';
 import type { Candle, Instrument, Interval, NewsItem } from '../lib/types';
 
 export interface ApiRequest { method: string; path: string; query: URLSearchParams; body?: any }
-export interface ApiResponse { status: number; body: unknown }
+export interface ApiResponse { status: number; body: unknown; /** Sekundy cache na CDN (tylko publiczne dane rynkowe). */ cacheSec?: number }
 
 class HttpError extends Error {
   constructor(public status: number, message: string, public code = 'bad_request') { super(message); }
@@ -111,10 +111,7 @@ async function newsBundle(cfg: AppConfig, symbol?: string) {
       } catch (e) { status.push({ id: 'finnhub', source: 'Finnhub — newsy spółki', ok: false, items: 0, error: errInfo(e).message, ms: 0, verifiedLive: false }); }
     }
   }
-  if (!raws.length) {
-    if (cfg.dataMode === 'live') return { mode: 'live' as const, items: [] as NewsItem[], status, notice: 'Żadne źródło wiadomości nie zwróciło danych.' };
-    return { mode: 'demo' as const, items: demoNews(), status, notice: 'Źródła RSS nie odpowiedziały — pokazuję wiadomości DEMO (syntetyczne, bez prawdziwych źródeł).' };
-  }
+  if (!raws.length) return { mode: 'live' as const, items: [] as NewsItem[], status, notice: 'Żadne źródło wiadomości nie zwróciło danych.' };
   let items = buildNews(raws, Date.now(), 'live');
   if (symbol) {
     const i = getInstrument(symbol);
@@ -128,7 +125,7 @@ const median = (a: number[]) => { if (!a.length) return null; const s = [...a].s
 // --- Handlery ---------------------------------------------------------------------------------------------------
 type Handler = (req: ApiRequest, cfg: AppConfig) => Promise<unknown>;
 const routes: Record<string, Handler> = {
-  'GET /api/health': async (_r, cfg) => ({ ok: true, version: '0.1.0', time: Date.now(), ...publicStatus(cfg), liveProviders: liveProviders(cfg).map((p) => p.id), aiSpend: aiSpend() }),
+  'GET /api/health': async (_r, cfg) => ({ ok: true, version: '0.2.0', time: Date.now(), ...publicStatus(cfg), liveProviders: liveProviders(cfg).map((p) => ({ id: p.id, label: p.label })), aiSpend: aiSpend() }),
 
   'GET /api/catalog': async () => ({
     instruments: CATALOG.map((i) => ({ id: i.id, name: i.name, kind: i.kind, market: i.market, currency: i.currency, sector: i.sector })),
@@ -148,7 +145,7 @@ const routes: Record<string, Handler> = {
         const env = await getQuote(i, cfg);
         let sparkData: number[] | undefined;
         if (spark) { try { sparkData = (await getCandles(i, '1d', 40, cfg)).data.map((c) => sig(c.c)!); } catch { /* sparkline opcjonalny */ } }
-        return { id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, market: i.market, quote: env.data, mode: env.mode, source: env.source, notice: env.notice, spark: sparkData };
+        return { id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, market: i.market, quote: env.data, mode: env.mode, source: env.source, sourceLabel: env.sourceLabel, notice: env.notice, spark: sparkData };
       } catch (e) { return { id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, error: errInfo(e) }; }
     }));
     return { items, fetchedAt: Date.now(), dataMode: cfg.dataMode };
@@ -168,7 +165,7 @@ const routes: Record<string, Handler> = {
       const v = realizedVolatility(closes, 20);
       parts.vol = v[v.length - 1] ?? undefined;
     } catch (e) { errors.push(`S&P 500: ${errInfo(e).message}`); }
-    return { gauge: marketRiskGauge({ vix: parts.vix, spxDrawdownPct: parts.dd, spxRealizedVol: parts.vol }), mode: mode ?? 'demo', errors };
+    return { gauge: marketRiskGauge({ vix: parts.vix, spxDrawdownPct: parts.dd, spxRealizedVol: parts.vol }), mode: mode ?? 'live', errors };
   },
 
   'GET /api/analysis': async (req, cfg) => {
@@ -187,13 +184,13 @@ const routes: Record<string, Handler> = {
         bench = env.data.map((c) => { const hit = byDay.get(new Date(c.t).toISOString().slice(0, 10)); if (hit) carry = hit; return carry!; });
       } catch (e) { benchNote = `Benchmark niedostępny: ${errInfo(e).message}`; }
     }
-    const pack = analyze(env.data, { bench, intraday, periodsPerYear: periodsPerYear(iv) });
+    const pack = analyze(env.data, { bench, intraday, periodsPerYear: periodsPerYear(iv), closeOnly: env.closeOnly });
     if (benchNote) pack.notes.push(benchNote);
     const names = ['sma20', 'sma50', 'sma200', 'ema12', 'ema26', 'bbUpper', 'bbMid', 'bbLower', 'rsi', 'macd', 'macdSignal', 'macdHist', 'atr', 'adx', 'plusDI', 'minusDI', 'volatility', 'roc10', 'vwap', 'relStrength'];
     const series: Record<string, (number | null)[]> = {};
     for (const n of names) if (pack.series[n]) series[n] = pack.series[n].map(sig);
     return {
-      symbol: i.id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, interval: iv, mode: env.mode, source: env.source, notice: env.notice, fetchedAt: env.fetchedAt,
+      symbol: i.id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, interval: iv, mode: env.mode, source: env.source, sourceLabel: env.sourceLabel, closeOnly: !!env.closeOnly, notice: env.notice, fetchedAt: env.fetchedAt,
       candles: env.data.map((c) => [c.t, sig(c.o), sig(c.h), sig(c.l), sig(c.c), c.v]),
       series, last: Object.fromEntries(Object.entries(pack.last).map(([k, v]) => [k, sig(v)])),
       trend: pack.trend, levels: pack.levels, gaps: pack.gaps, breakouts: pack.breakouts, patterns: pack.patterns, signals: pack.signals, conflict: pack.conflict, notes: pack.notes,
@@ -314,10 +311,10 @@ const routes: Record<string, Handler> = {
     const i = inst(String(b.symbol ?? ''));
     const iv = INTERVALS.includes(b.interval) ? (b.interval as Interval) : '1d';
     const env = await getCandles(i, iv, DEFAULT_BARS[iv], cfg);
-    const pack = analyze(env.data, { intraday: iv === '1h' || iv === '15min', periodsPerYear: periodsPerYear(iv) });
+    const pack = analyze(env.data, { intraday: iv === '1h' || iv === '15min', periodsPerYear: periodsPerYear(iv), closeOnly: env.closeOnly });
     let quote;
     try { quote = (await getQuote(i, cfg)).data; } catch { /* raport działa na świecach */ }
-    const nb = await newsBundle(cfg, i.id).catch(() => ({ items: [] as NewsItem[], notice: undefined as string | undefined, mode: 'demo' as const }));
+    const nb = await newsBundle(cfg, i.id).catch(() => ({ items: [] as NewsItem[], notice: undefined as string | undefined, mode: 'live' as const }));
     const maxLoss = num(b.maxLossPct, 'maxLossPct', { min: 1, max: 99 });
     const report = buildReport({ inst: i, interval: iv, candles: env.data, pack, quote, news: nb.items, mode: env.mode, source: env.source, notice: [env.notice, nb.notice].filter(Boolean).join(' '), maxLossPct: maxLoss });
     let ai: unknown = null;
@@ -343,7 +340,7 @@ const routes: Record<string, Handler> = {
       const i = inst(String(b.symbol));
       const iv = INTERVALS.includes(b.interval) ? (b.interval as Interval) : '1d';
       const env = await getCandles(i, iv, DEFAULT_BARS[iv], cfg);
-      const pack = analyze(env.data, { intraday: iv === '1h' || iv === '15min', periodsPerYear: periodsPerYear(iv) });
+      const pack = analyze(env.data, { intraday: iv === '1h' || iv === '15min', periodsPerYear: periodsPerYear(iv), closeOnly: env.closeOnly });
       const nb = await newsBundle(cfg, i.id).catch(() => ({ items: [] as NewsItem[] }));
       context = compactContext(buildReport({ inst: i, interval: iv, candles: env.data, pack, news: nb.items, mode: env.mode, source: env.source }), pack, nb.items);
     }
@@ -352,12 +349,18 @@ const routes: Record<string, Handler> = {
   },
 };
 
+/** Publiczne dane rynkowe bez danych użytkownika — wspólny cache CDN oszczędza darmowe limity dostawców. */
+const CDN_CACHE: Record<string, number> = { 'GET /api/quotes': 60, 'GET /api/risk': 300, 'GET /api/analysis': 120, 'GET /api/news': 300 };
+
 export async function handle(req: ApiRequest): Promise<ApiResponse> {
   const key = `${req.method.toUpperCase()} ${req.path.replace(/\/+$/, '')}`;
   const h = routes[key];
   if (!h) return { status: req.method === 'GET' || req.method === 'POST' ? 404 : 405, body: { error: { code: 'not_found', message: 'Nie znaleziono zasobu.' } } };
   try {
-    return { status: 200, body: await h(req, getConfig()) };
+    const body: any = await h(req, getConfig());
+    // Odpowiedź z brakami trzymamy krótko, żeby chwilowa awaria źródła szybko zniknęła.
+    const partial = Array.isArray(body?.items) && body.items.some((x: any) => x?.error && x.error.code !== 'no_key' && x.error.code !== 'unsupported');
+    return { status: 200, body, cacheSec: partial ? Math.min(15, CDN_CACHE[key] ?? 0) : CDN_CACHE[key] };
   } catch (e) {
     if (e instanceof HttpError) return { status: e.status, body: { error: { code: e.code, message: e.message } } };
     if (e instanceof PortfolioError) return { status: 400, body: { error: { code: e.code, message: e.message } } };

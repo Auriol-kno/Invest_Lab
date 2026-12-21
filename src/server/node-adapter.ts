@@ -27,9 +27,9 @@ async function readBody(req: IncomingMessage & { body?: unknown }): Promise<unkn
 }
 
 export async function handleNode(req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const send = (status: number, body: unknown) => {
+  const send = (status: number, body: unknown, cacheSec = 0) => {
     const data = JSON.stringify(body);
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cacheSec > 0 ? `public, max-age=0, s-maxage=${cacheSec}, stale-while-revalidate=30` : 'no-store', ...SECURITY_HEADERS });
     res.end(data);
   };
   try {
@@ -38,7 +38,7 @@ export async function handleNode(req: IncomingMessage, res: ServerResponse): Pro
     let body: unknown;
     if (method === 'POST' || method === 'PUT') body = await readBody(req as IncomingMessage & { body?: unknown });
     const out = await handle({ method, path: url.pathname, query: url.searchParams, body });
-    send(out.status, out.body);
+    send(out.status, out.body, out.cacheSec);
   } catch (e: any) {
     send(e?.status ?? 500, { error: { code: e?.status === 413 ? 'too_large' : e?.status === 400 ? 'bad_json' : 'internal', message: e?.status ? e.message : 'Błąd wewnętrzny serwera.' } });
   }
