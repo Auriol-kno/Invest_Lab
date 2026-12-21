@@ -37,7 +37,7 @@
   // ---------- nawigacja ----------
   var VIEWS = [
     ['overview', 'Przegląd', '◧'], ['radar', 'Radar rynku', '◉'], ['opps', 'Okazje', '✦', 'S2'], ['links', 'Powiązania', '⋈', 'S2'], ['analysis', 'Analiza spółki', '▤'],
-    ['smart', 'Smart Money', '◈', 'S3'], ['portfolio', 'Portfel Lab', '◩'], ['strategy', 'Strategy Lab', '⚗', 'S3'], ['analyst', 'AI Analyst', '✎'], ['academy', 'Akademia', '▣'], ['settings', 'Ustawienia', '⚙']
+    ['smart', 'Smart Money', '◈'], ['portfolio', 'Portfel Lab', '◩'], ['strategy', 'Strategy Lab', '⚗', 'S3'], ['analyst', 'AI Analyst', '✎'], ['academy', 'Akademia', '▣'], ['features', 'Możliwości', '☰'], ['settings', 'Ustawienia', '⚙']
   ];
   function buildNav() {
     var nav = $('#nav'); nav.textContent = '';
@@ -171,7 +171,168 @@
     };
   }
   R.links = planned('Powiązania rynkowe', 'Etap 2', 'Interaktywna mapa zależności między aktywami.', ['Graf (węzły: spółki, sektory, surowce, waluty, stopy) z rozróżnieniem korelacji i udokumentowanej przyczynowości', 'Macierz korelacji kroczących i wykrywanie zmian reżimu', 'Łańcuchy dostaw i powiązania własnościowe (źródła: SEC, raporty spółek)', 'Dziś: korelacje pozycji portfela dostępne w „Portfel Lab" (obliczane z cen zamknięcia).']);
-  R.smart = planned('Smart Money', 'Etap 3', 'Instytucje i insiderzy.', ['13F (opóźnienie do 45 dni), Form 4, 13D/G (SEC EDGAR), EDINET (Japonia)', 'Zawsze z datą raportu i ostrzeżeniem o opóźnieniu; bez sugestii kopiowania transakcji', 'Wymaga adaptera SEC EDGAR (nagłówek User-Agent z kontaktem — zmienna SEC_USER_AGENT)']);
+  // ---------- MOŻLIWOŚCI ----------
+  R.features = function () {
+    main.textContent = '';
+    main.appendChild(h('h1', { text: 'Możliwości platformy' }));
+    main.appendChild(h('p', { class: 'lead', text: 'Co Invest Lab potrafi dziś, co wymaga klucza lub konfiguracji, a co jest dopiero planowane. Status jest prawdziwy: nic nie udaje funkcji, której kod jeszcze nie ma.' }));
+    var body = h('div', {}, loading()); main.appendChild(body);
+    return api('/features').then(function (r) {
+      body.textContent = '';
+      var groups = []; r.features.forEach(function (f) { if (groups.indexOf(f.group) < 0) groups.push(f.group); });
+      var counts = {}; r.features.forEach(function (f) { counts[f.status] = (counts[f.status] || 0) + 1; });
+      body.appendChild(h('p', { class: 'small', text: Object.keys(r.statusLabels).map(function (k) { return r.statusLabels[k] + ': ' + (counts[k] || 0); }).join(' · ') }));
+      groups.forEach(function (g) {
+        body.appendChild(h('h2', { style: 'margin-top:18px', text: g }));
+        var grid = h('div', { class: 'grid g2' });
+        r.features.filter(function (f) { return f.group === g; }).forEach(function (f) {
+          grid.appendChild(h('div', { class: 'card' },
+            h('div', { class: 'row', style: 'align-items:center;gap:8px' }, h('b', { text: f.name }), h('span', { class: 'badge ' + (f.status === 'dziala' ? 'live' : f.status === 'planowane' ? '' : 'demo'), text: r.statusLabels[f.status] }), f.liveTested === false ? h('span', { class: 'badge', title: 'Adapter napisany i przetestowany na przykładowych danych; nie uruchomiony jeszcze na żywym źródle', text: 'niesprawdzone na żywo' }) : null),
+            h('p', { class: 'small', text: f.what }), h('p', { class: 'small muted', text: 'Jak działa: ' + f.how }), h('p', { class: 'small muted', text: 'Ograniczenia: ' + f.limits }), f.needs ? h('p', { class: 'small', text: 'Wymaga: ' + f.needs }) : null));
+        });
+        body.appendChild(grid);
+      });
+    }).catch(function (e) { body.textContent = ''; body.appendChild(errBox(e)); });
+  };
+
+  // ---------- SMART MONEY (SEC EDGAR: 13F, Form 4) ----------
+  var usd = function (n) { return n == null ? '—' : n >= 1e9 ? nf(n / 1e9, 1) + ' mld $' : n >= 1e6 ? nf(n / 1e6, 0) + ' mln $' : nf(n, 0) + ' $'; };
+  var KIND_CLS = { 'nowa': 'up', 'zwiększona': 'up', 'zmniejszona': 'dn', 'zlikwidowana': 'dn', 'bez zmian': 'flat' };
+  function table(heads, rows, rightFrom) {
+    return h('div', { class: 'scroll-x' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map(function (t, i) { return h('th', { class: rightFrom != null && i >= rightFrom ? 'r' : '', text: t }); }))), h('tbody', {}, rows)));
+  }
+  var smartTab = store('smartTab') || 'funds';
+  S.fundData = S.fundData || {};
+  R.smart = function () {
+    main.textContent = '';
+    main.appendChild(h('h1', { text: 'Smart Money' }));
+    main.appendChild(h('p', { class: 'lead' }, h('span', { class: 'badge live', text: 'SEC EDGAR — dane publiczne, bez klucza' }), ' Co robią duże fundusze i insiderzy spółek. Dane są opóźnione (13F do 45 dni, Form 4 do 2 dni roboczych) — to historia, nie sygnał do kopiowania transakcji.'));
+    var body = h('div', {});
+    main.appendChild(segment([['funds', 'Fundusze (13F)'], ['consensus', 'Konsensus'], ['insiders', 'Insiderzy + Invest Score']], smartTab, function (v) { smartTab = v; store('smartTab', v); drawSmart(body); }, 'Sekcja'));
+    main.appendChild(h('div', { style: 'margin-top:14px' }, body));
+    drawSmart(body);
+    return Promise.resolve();
+  };
+  function drawSmart(body) {
+    body.textContent = '';
+    if (smartTab === 'funds') return fundsTab(body);
+    if (smartTab === 'consensus') return consensusTab(body);
+    return insidersTab(body);
+  }
+  function customFunds() { return store('customFunds') || []; }
+  function fundsTab(body) {
+    var detail = h('div', { style: 'margin-top:14px' });
+    var list = h('div', { class: 'card' }, loading('Ładowanie listy…'));
+    body.appendChild(list); body.appendChild(detail);
+    api('/smartmoney/funds').then(function (r) {
+      list.textContent = '';
+      list.appendChild(h('h3', { text: 'Śledzeni zarządzający' }));
+      list.appendChild(h('p', { class: 'small muted', text: r.notice }));
+      var all = r.funds.concat(customFunds().map(function (c) { return { cik: c, label: 'CIK ' + c + ' (własny)', style: '' }; }));
+      var row = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' });
+      all.forEach(function (f) { row.appendChild(h('button', { class: 'btn ghost', title: f.style, text: f.label, onclick: function () { loadFund(f.cik, detail); } })); });
+      list.appendChild(row);
+      var inp = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'Numer CIK, np. 1067983', 'aria-label': 'Numer CIK funduszu', style: 'max-width:220px' });
+      list.appendChild(h('div', { class: 'row', style: 'margin-top:10px' }, inp, h('button', { class: 'btn', text: 'Dodaj fundusz', onclick: function () {
+        var v = inp.value.trim(); if (!/^\d{1,10}$/.test(v)) { banner('CIK to 1–10 cyfr (znajdziesz go na sec.gov/edgar/search).', true); return; }
+        banner(''); var c = customFunds(); if (c.indexOf(v) < 0) c.push(v); store('customFunds', c); loadFund(v, detail); drawSmart(body);
+      } })));
+    }).catch(function (e) { list.textContent = ''; list.appendChild(errBox(e)); });
+  }
+  function loadFund(cik, into) {
+    into.textContent = ''; into.appendChild(loading('Pobieranie raportów 13F z SEC (kilka zapytań, może potrwać do kilkunastu sekund)…'));
+    return api('/smartmoney/fund?cik=' + encodeURIComponent(cik)).then(function (f) { S.fundData[cik] = f; into.textContent = ''; into.appendChild(fundCard(f)); return f; })
+      .catch(function (e) { into.textContent = ''; into.appendChild(errBox(e)); });
+  }
+  function fundCard(f) {
+    var kinds = ['wszystkie', 'nowa', 'zwiększona', 'zmniejszona', 'zlikwidowana', 'bez zmian'];
+    var tb = h('div', {});
+    var draw = function (k) {
+      tb.textContent = '';
+      var rows = f.changes.filter(function (c) { return k === 'wszystkie' || c.kind === k; }).map(function (c) {
+        return h('tr', {}, h('td', { text: c.issuer + (c.ticker ? ' (' + c.ticker + ')' : '') }), h('td', { class: KIND_CLS[c.kind], text: c.kind }),
+          h('td', { class: 'r', text: nf(c.weightNowPct, 1) + '%' }), h('td', { class: 'r', text: nf(c.weightPrevPct, 1) + '%' }),
+          h('td', { class: 'r ' + cls(c.sharesChangePct), text: c.sharesChangePct == null ? 'nowa' : pf(c.sharesChangePct, 0) }), h('td', { class: 'r', text: usd(c.valueNowUsd) }));
+      });
+      tb.appendChild(rows.length ? table(['Spółka', 'Zmiana', 'Waga teraz', 'Waga poprz.', 'Δ akcji', 'Wartość'], rows, 2) : h('p', { class: 'muted', text: 'Brak pozycji w tej kategorii wśród 60 największych.' }));
+    };
+    var st = f.stats;
+    var tile = function (l, v) { return h('div', { class: 'card' }, h('div', { class: 'small muted', text: l }), h('b', { text: v })); };
+    var card = h('div', { class: 'card' },
+      h('h3', { text: f.label }),
+      h('p', { class: 'small muted', text: 'Raport za ' + f.reportDate + ', złożony ' + f.filingDate + ' (opóźnienie ' + f.delayDays + ' dni)' + (f.prevReportDate ? ' · porównanie z ' + f.prevReportDate : ' · brak poprzedniego raportu do porównania') + ' · nazwa w SEC: ' + f.entityName }),
+      f.nameMatch === false ? h('p', { class: 'err small', role: 'alert', text: 'Uwaga: nazwa w SEC nie zgadza się z oczekiwaną dla tej pozycji listy — sprawdź numer CIK.' }) : null,
+      h('div', { class: 'card', style: 'background:var(--card2);margin-bottom:10px' }, h('b', { text: 'Streszczenie (wyliczone regułowo z raportu)' }), f.digest.map(function (d) { return h('p', { class: 'small', text: '• ' + d }); })),
+      f.style ? h('p', { class: 'small', text: 'Styl (opis redakcyjny, nie z raportu): ' + f.style }) : null,
+      h('div', { class: 'grid g4' }, tile('Wartość portfela 13F', usd(st.totalUsd)), tile('Pozycji', String(st.positions)), tile('Top 1 / 5 / 10', nf(st.top1Pct, 0) + '% / ' + nf(st.top5Pct, 0) + '% / ' + nf(st.top10Pct, 0) + '%'), tile('Obrót (przybl.)', f.turnoverPct == null ? '—' : nf(f.turnoverPct, 0) + '%')),
+      h('p', { class: 'small', text: 'Nowe: ' + (f.counts['nowa'] || 0) + ' · zwiększone: ' + (f.counts['zwiększona'] || 0) + ' · zmniejszone: ' + (f.counts['zmniejszona'] || 0) + ' · zlikwidowane: ' + (f.counts['zlikwidowana'] || 0) + ' · opcje: ' + nf(st.optionsPct, 1) + '% wartości · indeks HHI: ' + st.hhi }),
+      segment(kinds.map(function (k) { return [k, k]; }), 'wszystkie', draw, 'Filtr zmian'), tb,
+      f.notices.map(function (n) { return h('p', { class: 'small muted', text: '• ' + n }); }),
+      h('p', { class: 'small' }, h('a', { href: f.source, target: '_blank', rel: 'noopener noreferrer', text: 'Zgłoszenia tego podmiotu w SEC EDGAR ↗' })));
+    draw('wszystkie');
+    return card;
+  }
+  function consensusTab(body) {
+    var out = h('div', { style: 'margin-top:14px' });
+    var btn = h('button', { class: 'btn', text: 'Wczytaj wszystkie fundusze z listy i policz konsensus' });
+    body.appendChild(h('div', { class: 'card' }, h('p', { class: 'muted', text: 'Które spółki trzyma lub zwiększa wiele funduszy naraz. Każdy fundusz to kilka zapytań do SEC (limit SEC to ok. 10/s; wyniki są cache’owane), więc wczytywanie trwa. Raport 13F nie pokazuje shortów ani rynków spoza USA.' }), btn)); body.appendChild(out);
+    btn.addEventListener('click', function () {
+      btn.disabled = true; out.textContent = '';
+      api('/smartmoney/funds').then(function (r) {
+        var ciks = r.funds.map(function (f) { return f.cik; }).concat(customFunds()), done = 0, fail = [];
+        var prog = h('p', { class: 'small muted', role: 'status', text: 'Wczytano 0 / ' + ciks.length }); out.appendChild(prog);
+        var next = function (i) {
+          if (i >= ciks.length) return Promise.resolve();
+          var p = S.fundData[ciks[i]] ? Promise.resolve(S.fundData[ciks[i]]) : api('/smartmoney/fund?cik=' + ciks[i]).then(function (f) { S.fundData[ciks[i]] = f; return f; }).catch(function (e) { fail.push(ciks[i] + ': ' + e.message); });
+          return p.then(function () { done++; prog.textContent = 'Wczytano ' + done + ' / ' + ciks.length; return next(i + 1); });
+        };
+        return next(0).then(function () {
+          var funds = ciks.map(function (c) { return S.fundData[c]; }).filter(Boolean).map(function (f) { return { id: f.cik, name: f.label, reportDate: f.reportDate, changes: f.changes }; });
+          if (!funds.length) throw new Error('Nie wczytano żadnego funduszu. ' + fail.join('; '));
+          return api('/smartmoney/consensus', { body: { funds: funds } }).then(function (c) {
+            btn.disabled = false; out.textContent = '';
+            out.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Konsensus (' + c.funds + ' funduszy)' }),
+              table(['Spółka', 'Trzyma', 'Zwiększa', 'Nowa', 'Zmniejsza', 'Zamknęło', 'Śr. waga'], c.rows.map(function (x) {
+                return h('tr', { title: x.holders.map(function (z) { return z.fund + ': ' + nf(z.weightPct, 1) + '% (' + z.kind + ')'; }).join('\n') }, h('td', { text: x.issuer }), h('td', { class: 'r', text: x.funds }), h('td', { class: 'r chg up', text: x.adding }), h('td', { class: 'r chg up', text: x.opened }), h('td', { class: 'r chg dn', text: x.reducing }), h('td', { class: 'r chg dn', text: x.closed }), h('td', { class: 'r', text: nf(x.avgWeightPct, 1) + '%' }));
+              }), 1),
+              h('p', { class: 'small muted', text: c.notice }), fail.length ? h('p', { class: 'small err', text: 'Nie wczytano: ' + fail.join('; ') }) : null,
+              h('p', { class: 'small muted', text: 'Wielu funduszy w jednej spółce to nie dowód, że warto ją kupować: duże fundusze często trzymają te same, ogromne spółki (efekt tłumu), a dane są sprzed kilku tygodni.' })));
+          });
+        });
+      }).catch(function (e) { btn.disabled = false; out.textContent = ''; out.appendChild(errBox(e)); });
+    });
+  }
+  function insidersTab(body) {
+    var out = h('div', { style: 'margin-top:14px' });
+    var inp = h('input', { type: 'text', value: S.sym && /^[A-Z.]{1,6}$/.test(S.sym) ? S.sym : 'NVDA', 'aria-label': 'Symbol giełdowy spółki z USA', style: 'max-width:160px;text-transform:uppercase' });
+    var go = function () {
+      var sym = inp.value.trim().toUpperCase(); out.textContent = '';
+      if (!/^[A-Z.\-]{1,10}$/.test(sym)) { banner('Podaj symbol, np. NVDA.', true); return; } banner('');
+      out.appendChild(loading('Pobieranie Form 4 z SEC…'));
+      Promise.all([api('/smartmoney/insiders?symbol=' + sym).then(function (x) { return { ok: x }; }, function (e) { return { err: e }; }), (byId(sym) ? api('/score?symbol=' + sym) : Promise.reject(new Error('Symbol spoza katalogu Invest Lab — Invest Score niedostępny.'))).then(function (x) { return { ok: x }; }, function (e) { return { err: e }; })]).then(function (r) {
+        out.textContent = '';
+        if (r[1].ok) out.appendChild(scoreCard(r[1].ok)); else out.appendChild(h('div', { class: 'card' }, h('h3', { text: 'Invest Score' }), h('p', { class: 'muted', text: 'Brak danych: ' + r[1].err.message })));
+        if (r[0].err) { out.appendChild(h('div', { style: 'margin-top:14px' }, errBox(r[0].err))); return; }
+        var i = r[0].ok, s = i.summary;
+        out.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Insiderzy: ' + i.issuer }),
+          h('p', { text: 'Okno ' + s.windowDays + ' dni, rynek jawny: zakupy ' + s.openMarketBuys + ' (' + s.distinctBuyers + ' os., ' + usd(s.buyValueUsd) + '), sprzedaże ' + s.openMarketSells + ' (' + s.distinctSellers + ' os., ' + usd(s.sellValueUsd) + ')' + (s.cluster ? ' — KLASTER ZAKUPÓW' : '') }),
+          h('p', { class: 'small muted', text: s.note }),
+          i.transactions.length ? table(['Data', 'Osoba', 'Rola', 'Kod', 'Akcje', 'Cena'], i.transactions.map(function (t) { return h('tr', {}, h('td', { text: t.date }), h('td', { text: t.owner }), h('td', { class: 'small', text: t.role }), h('td', { class: t.code === 'P' ? 'up' : t.code === 'S' ? 'dn' : '', text: t.code + (t.acquired ? ' (nabycie)' : ' (zbycie)') }), h('td', { class: 'r', text: nf(t.shares, 0) }), h('td', { class: 'r', text: t.price == null ? '—' : nf(t.price, 2) })); }), 4) : h('p', { class: 'muted', text: 'Brak transakcji w odczytanych zgłoszeniach.' }),
+          h('p', { class: 'small muted', text: i.notice + ' Kody: P zakup, S sprzedaż, A przyznanie, M wykonanie opcji, F podatek, G darowizna.' })));
+      });
+    };
+    body.appendChild(h('div', { class: 'card' }, h('div', { class: 'row' }, h('label', { text: 'Spółka z USA: ' }), inp, h('button', { class: 'btn', text: 'Sprawdź insiderów i Invest Score', onclick: go }))));
+    body.appendChild(out);
+  }
+  function scoreCard(sc) {
+    var big = sc.score == null ? 'brak wyniku' : sc.score + ' / 100';
+    return h('div', { class: 'card' }, h('h3', { text: 'Invest Score — ' + sc.name }, ' ', modeBadge(sc.mode)),
+      h('p', {}, h('b', { text: big }), ' · ', sc.label),
+      h('div', { class: 'scroll-x' }, h('table', {}, h('tbody', {}, sc.components.map(function (c) {
+        return h('tr', {}, h('td', { text: c.label + ' (waga ' + c.weight + ')' }), h('td', { class: 'r', text: c.score == null ? 'brak danych' : String(c.score) }), h('td', { class: 'small muted', text: c.score == null ? c.missing : c.reasons.join('; ') }));
+      })))),
+      sc.caveats.map(function (n) { return h('p', { class: 'small muted', text: '• ' + n }); }));
+  }
   R.strategy = planned('Strategy Lab', 'Etap 3', 'Backtesting strategii.', ['Koszty, poślizg, walk-forward, ochrona przed look-ahead i survivorship bias', 'Wskaźniki są już liczone deterministycznie (src/lib/indicators.ts) — silnik backtestu jest kolejnym krokiem', 'Wyniki historyczne nigdy nie będą prezentowane jako prognoza']);
 
   // ---------- OKAZJE (wstępny skaner techniczny) ----------
@@ -251,6 +412,7 @@
       body.appendChild(h('div', { class: 'grid g2' }, sig, lv));
       body.appendChild(h('div', { class: 'row', style: 'margin-top:14px' }, h('a', { class: 'btn', style: 'text-decoration:none', href: '#/analyst', text: 'Raport AI Analyst (14 sekcji)' }), h('a', { class: 'btn ghost', style: 'text-decoration:none', href: '#/portfolio', text: 'Przejdź do portfela' })));
       var inst = byId(S.sym);
+      if (inst && (inst.kind === 'stock' || inst.kind === 'etf')) { var scOut = h('div', {}); body.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Invest Score (częściowy)' }), h('p', { class: 'small muted', text: 'Łączy trend, momentum, zmienność i (dla spółek z USA) transakcje insiderów. Składniki bez danych są pomijane i jawnie wymienione; fundamenty nie są jeszcze podłączone.' }), h('button', { class: 'btn', text: 'Policz Invest Score', onclick: function (ev) { ev.target.disabled = true; scOut.textContent = ''; scOut.appendChild(loading('Liczenie…')); api('/score?symbol=' + encodeURIComponent(S.sym)).then(function (x) { scOut.textContent = ''; scOut.appendChild(scoreCard(x)); ev.target.disabled = false; }).catch(function (e) { scOut.textContent = ''; scOut.appendChild(errBox(e)); ev.target.disabled = false; }); } }), scOut)); }
       if (inst && inst.kind === 'stock') body.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Fundamenty' }), h('p', { class: 'muted', text: 'Brak danych: moduł fundamentalny (przychody, EPS, P/E, FCF, marże) nie jest jeszcze podłączony (Etap 2, Financial Modeling Prep). Brak danych ≠ dobre fundamenty.' })));
       api('/news?symbol=' + encodeURIComponent(S.sym)).then(function (n) { body.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Wiadomości powiązane' }, ' ', modeBadge(n.mode)), newsList(n.items.slice(0, 6)))); }).catch(function () { });
     }).catch(function (e) { body.textContent = ''; body.appendChild(errBox(e)); });
@@ -273,6 +435,11 @@
       ans.textContent = ''; ans.appendChild(loading('Myślę…'));
       api('/analyst/ask', { body: { question: q.value, symbol: S.sym } }).then(function (r) { ans.textContent = ''; ans.appendChild(h('div', { class: 'card', style: 'background:var(--card2)' }, h('span', { class: 'tag', text: r.label }), h('p', { text: r.answer }), h('p', { class: 'small muted', text: 'Model: ' + r.model + (r.cached ? ' (z cache)' : ' · koszt ≈ $' + nf(r.costUsd, 4)) }))); }).catch(function (e) { ans.textContent = ''; ans.appendChild(h('div', { class: 'empty', text: e.message })); });
     } })), ans));
+    var presets = [['thesis', 'Teza i antyteza (adwokat diabła)'], ['premortem', 'Pre-mortem: co może pójść źle'], ['explain', 'Wyjaśnij jak początkującemu']];
+    main.appendChild(h('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap;gap:8px' }, presets.map(function (p) { return h('button', { class: 'btn ghost', text: p[1] + ' — ' + S.sym, onclick: function () {
+      ans.textContent = ''; ans.appendChild(loading('Myślę…'));
+      api('/analyst/ask', { body: { preset: p[0], symbol: S.sym } }).then(function (r) { ans.textContent = ''; ans.appendChild(h('div', { class: 'card', style: 'background:var(--card2)' }, h('span', { class: 'tag', text: r.label }), h('p', { text: r.answer }))); }).catch(function (e) { ans.textContent = ''; ans.appendChild(errBox(e)); });
+    } }); })));
     run(); return Promise.resolve();
   };
   function renderReport(out, r) {

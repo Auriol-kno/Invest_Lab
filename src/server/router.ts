@@ -14,6 +14,11 @@ import {
 import { fetchFinnhubCompanyNews } from '../lib/providers/finnhub';
 import { getCandles, getQuote, liveProviders } from '../lib/providers';
 import { sessionStatus } from '../lib/sessions';
+import { comparePortfolios, consensus, digest, portfolioStats, summarizeInsiders, turnoverPct, type FundView } from '../lib/smartmoney/compare';
+import { loadHoldings, loadInsiders, pickFilings, submissions, tickerByName, normName } from '../lib/smartmoney/edgar';
+import { CIK_RE, FUNDS } from '../lib/smartmoney/funds';
+import { FEATURES, STATUS_LABEL } from '../lib/features';
+import { fundamentalsMissing, investScore, momentumComponent, riskComponent, smartMoneyComponent, trendComponent } from '../lib/score';
 import type { Candle, Instrument, Interval, NewsItem } from '../lib/types';
 
 export interface ApiRequest { method: string; path: string; query: URLSearchParams; body?: any }
@@ -211,6 +216,69 @@ const routes: Record<string, Handler> = {
     return { mode: b.mode, items, feedStatus: b.status, notice: b.notice, latency: { count: items.length, medianSec: median(items.map((n) => n.latencySec)) }, fetchedAt: Date.now() };
   },
 
+  'GET /api/features': async () => ({ features: FEATURES, statusLabels: STATUS_LABEL }),
+
+  // --- Smart Money (SEC EDGAR, darmowe, bez klucza; wymaga SEC_USER_AGENT z kontaktem) ---
+  'GET /api/smartmoney/funds': async () => ({
+    funds: FUNDS.map((f) => ({ cik: f.cik, label: f.label, style: f.style })),
+    notice: 'Lista startowa jest redakcyjna, nie jest rankingiem skuteczności: raport 13F nie zawiera wyników inwestycyjnych. Możesz dodać dowolny fundusz po numerze CIK.',
+  }),
+
+  'GET /api/smartmoney/fund': async (req, cfg) => {
+    const cik = (req.query.get('cik') ?? '').trim();
+    if (!CIK_RE.test(cik)) throw new HttpError(400, 'Niepoprawny numer CIK (1–10 cyfr).', 'bad_cik');
+    const def = FUNDS.find((f) => f.cik === cik.replace(/^0+/, ''));
+    const sub = await submissions(cik, cfg);
+    const fl = pickFilings(sub, '13F-HR', 2);
+    if (!fl.length) throw new HttpError(404, 'Ten podmiot nie ma raportów 13F-HR w ostatnich zgłoszeniach SEC.', 'no_13f');
+    const [now, prev] = await Promise.all([loadHoldings(cik, fl[0], cfg), fl[1] ? loadHoldings(cik, fl[1], cfg) : Promise.resolve(null)]);
+    const changes = prev ? comparePortfolios(now, prev) : comparePortfolios(now, []);
+    const stats = portfolioStats(now);
+    const counts: Record<string, number> = {};
+    for (const c of changes) counts[c.kind] = (counts[c.kind] ?? 0) + 1;
+    let names: Map<string, string> | null = null;
+    try { names = await tickerByName(cfg); } catch { /* tickery opcjonalne */ }
+    const top = changes.slice(0, 60).map((c) => ({ ...c, ticker: names?.get(normName(c.issuer)) ?? null }));
+    const delayDays = Math.round((Date.parse(fl[0].filingDate) - Date.parse(fl[0].reportDate)) / 86400_000);
+    return {
+      cik: cik.replace(/^0+/, ''), label: def?.label ?? sub.name, entityName: sub.name, style: def?.style ?? null,
+      nameMatch: def ? sub.name.toLowerCase().includes(def.expect) : null,
+      reportDate: fl[0].reportDate, filingDate: fl[0].filingDate, prevReportDate: fl[1]?.reportDate ?? null, delayDays,
+      stats, digest: digest(changes, stats, !!prev), turnoverPct: prev ? turnoverPct(changes) : null, counts, changes: top,
+      source: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${cik.replace(/^0+/, '')}&type=13F-HR`,
+      notices: ['13F pokazuje stan na koniec kwartału, opublikowany do 45 dni później — to historia, nie sygnał do kopiowania.', 'Raport obejmuje tylko długie pozycje w amerykańskich papierach (akcje, część opcji i obligacji zamiennych); nie widać shortów, gotówki, rynków spoza USA ani cen transakcji.', 'Zmiana liczby akcji < 1% uznawana jest za „bez zmian”; splity i korekty mogą wyglądać jak transakcje.', ...(def && !(sub.name.toLowerCase().includes(def.expect)) ? [`Uwaga: nazwa w SEC („${sub.name}”) nie zgadza się z oczekiwaną — sprawdź numer CIK.`] : [])],
+    };
+  },
+
+  'POST /api/smartmoney/consensus': async (req) => {
+    const arr = req.body?.funds;
+    if (!Array.isArray(arr) || arr.length > 40) throw new HttpError(400, 'Pole funds musi być tablicą (maks. 40).');
+    const funds: FundView[] = arr.map((f: any) => ({ id: String(f.id ?? ''), name: String(f.name ?? '').slice(0, 80), reportDate: String(f.reportDate ?? ''), changes: Array.isArray(f.changes) ? f.changes.slice(0, 80).map((c: any) => ({ cusip: String(c.cusip), issuer: String(c.issuer).slice(0, 80), kind: c.kind, weightNowPct: Number(c.weightNowPct) || 0 })) : [] })) as any;
+    const rows = consensus(funds).slice(0, 40);
+    return { rows, funds: funds.length, notice: 'Konsensus liczy tylko fundusze z Twojej listy i tylko ich 60 największych pozycji. Brak spółki w tabeli nie oznacza, że fundusz jej nie trzyma.' };
+  },
+
+  'GET /api/smartmoney/insiders': async (req, cfg) => {
+    const symbol = (req.query.get('symbol') ?? '').toUpperCase();
+    if (!SYMBOL_RE.test(symbol)) throw new HttpError(400, 'Niepoprawny symbol.', 'bad_symbol');
+    const r = await loadInsiders(symbol, cfg);
+    return { symbol, issuer: r.issuer, filingsRead: r.filings, summary: summarizeInsiders(r.tx, Date.now()), transactions: r.tx.slice(0, 40), notice: 'Form 4 składa się w ciągu 2 dni roboczych. Liczą się zakupy (P) i sprzedaże (S) na rynku; przyznania akcji, wykonanie opcji i podatki nie są sygnałem. Odczytano tylko najnowsze zgłoszenia.' };
+  },
+
+  // --- Invest Score (częściowy: techniczne + insiderzy; fundamenty niepodłączone → jawnie „brak danych”) ---
+  'GET /api/score': async (req, cfg) => {
+    const i = inst(req.query.get('symbol'));
+    const env = await getCandles(i, '1d', 260, cfg);
+    const pack = analyze(env.data, { periodsPerYear: 252, closeOnly: env.closeOnly });
+    let ins = null; let insNote: string | undefined;
+    if (i.kind === 'stock' && i.market === 'US') {
+      try { ins = summarizeInsiders((await loadInsiders(i.id, cfg)).tx, Date.now()); } catch (e) { insNote = errInfo(e).message; }
+    } else insNote = 'Insiderzy SEC dotyczą wyłącznie spółek z USA.';
+    const comps = [trendComponent(pack), momentumComponent(pack), riskComponent(pack), smartMoneyComponent(ins, null), fundamentalsMissing()];
+    if (insNote) { const sm = comps.find((c) => c.id === 'smart')!; if (sm.score === null) sm.missing = insNote; }
+    return { symbol: i.id, name: i.name, mode: env.mode, source: env.source, ...investScore(comps), fetchedAt: Date.now() };
+  },
+
   // --- Portfel ---
   'POST /api/portfolio/new': async (req) => ({ state: createPortfolio({ ...(req.body?.settings ?? {}) }, Date.now()) }),
 
@@ -332,7 +400,13 @@ const routes: Record<string, Handler> = {
 
   'POST /api/analyst/ask': async (req, cfg) => {
     const b = req.body ?? {};
-    const question = String(b.question ?? '').trim().slice(0, 1000);
+    const PRESETS: Record<string, string> = {
+      thesis: 'Zbuduj TEZĘ inwestycyjną (argumenty za) i osobno ANTYTEZĘ (argumenty przeciw — rola adwokata diabła). Do każdej podaj, co by ją unieważniło. Oznacz FAKT / INTERPRETACJA / HIPOTEZA. Na końcu: 3 rzeczy do sprawdzenia przed jakąkolwiek decyzją. Nie zalecaj kupna ani sprzedaży.',
+      premortem: 'Zrób pre-mortem: załóż, że za 3 miesiące wirtualna pozycja w tym instrumencie jest 20% pod wodą. Wymień do 5 najbardziej prawdopodobnych przyczyn WYNIKAJĄCYCH Z KONTEKSTU (nie wymyślaj zdarzeń) i dla każdej wskaźnik wczesnego ostrzegania, który można monitorować.',
+      explain: 'Wyjaśnij prostym językiem, jak dla początkującego: co pokazują wskaźniki z kontekstu, dlaczego cena mogła się tak zachować i czego z tych danych NIE da się wywnioskować. Oddziel fakty od hipotez.',
+    };
+    const preset = typeof b.preset === 'string' ? PRESETS[b.preset] : undefined;
+    const question = preset ?? String(b.question ?? '').trim().slice(0, 1000);
     if (!question) throw new HttpError(400, 'Wpisz pytanie.');
     if (!aiConfigured(cfg)) throw new HttpError(503, 'Pytania w języku polskim wymagają skonfigurowanego modelu AI (klucz po stronie serwera). Raporty regułowe działają bez AI.', 'ai_not_configured');
     let context: unknown = { info: 'Brak wskazanego instrumentu — nie masz danych rynkowych; nie podawaj notowań ani wskaźników.' };
@@ -350,7 +424,7 @@ const routes: Record<string, Handler> = {
 };
 
 /** Publiczne dane rynkowe bez danych użytkownika — wspólny cache CDN oszczędza darmowe limity dostawców. */
-const CDN_CACHE: Record<string, number> = { 'GET /api/quotes': 60, 'GET /api/risk': 300, 'GET /api/analysis': 120, 'GET /api/news': 300 };
+const CDN_CACHE: Record<string, number> = { 'GET /api/quotes': 60, 'GET /api/risk': 300, 'GET /api/analysis': 120, 'GET /api/news': 300, 'GET /api/smartmoney/fund': 3600, 'GET /api/smartmoney/insiders': 1800, 'GET /api/score': 300, 'GET /api/features': 3600 };
 
 export async function handle(req: ApiRequest): Promise<ApiResponse> {
   const key = `${req.method.toUpperCase()} ${req.path.replace(/\/+$/, '')}`;

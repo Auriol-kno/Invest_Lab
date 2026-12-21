@@ -71,3 +71,4 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;b
  table{font-size:13px}
 }
 @media (prefers-reduced-motion:no-preference){.tile,.btn{transition:border-color .15s,background .15s}}
+.seg{flex-wrap:wrap}
