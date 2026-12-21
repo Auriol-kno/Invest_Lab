@@ -150,7 +150,7 @@ export async function fetchFeeds(cfg: AppConfig, now = Date.now()): Promise<{ ra
     FEEDS.map(async (f): Promise<{ raws: RawItem[]; status: FeedStatus }> => {
       const t0 = Date.now();
       try {
-        const xml = await fetchText(f.url, { provider: f.id, headers: f.needsUA ? { 'User-Agent': cfg.secUserAgent } : { 'User-Agent': 'InvestLab/0.1' } });
+        const xml = await fetchText(f.url, { provider: f.id, timeoutMs: 3500, headers: f.needsUA ? { 'User-Agent': cfg.secUserAgent } : { 'User-Agent': 'InvestLab/0.1' } });
         const raws = parseFeed(xml, f.source).filter((r) => r.publishedAt <= now + 3600_000);
         return { raws, status: { id: f.id, source: f.source, ok: true, items: raws.length, ms: Date.now() - t0, verifiedLive: f.verified } };
       } catch (e) {
