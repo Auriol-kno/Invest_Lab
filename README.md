@@ -3,7 +3,7 @@
 Polskojęzyczna aplikacja do monitorowania rynków, analizy instrumentów i wirtualnego portfela. **Materiał edukacyjny — nie jest doradztwem inwestycyjnym. Aplikacja nie składa żadnych zleceń.**
 
 ## Stan projektu
-| Działa na prawdziwych danych (sprawdzone na Vercelu 21.12.2026) | Gotowe, czeka na darmowy klucz | Jeszcze nie ma |
+| Działa na prawdziwych danych (sprawdzone na Vercelu 21.12.2026) | Działa z darmowym kluczem | Jeszcze nie ma |
 |---|---|---|
 | Waluty, złoto, srebro, Bitcoin, S&P 500, VIX, rentowność USA 10L — bez żadnego klucza | Akcje i ETF-y USA (Finnhub, Twelve Data) | Fundamenty, Invest Score |
 | Wskaźnik ryzyka, analiza techniczna, raport 14 sekcji | Nasdaq, Dow, Nikkei, ropa WTI (FRED) | Tokio (Toyota, Sony) |

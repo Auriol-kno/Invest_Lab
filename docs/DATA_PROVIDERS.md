@@ -13,11 +13,11 @@
 ## Z darmowym kluczem
 | Zmienna | Źródło | Co daje | Status |
 |---|---|---|---|
-| `FINNHUB_API_KEY` | Finnhub | kursy akcji i ETF-ów USA, wiadomości o spółkach | adapter niezweryfikowany na żywo |
-| `TWELVEDATA_API_KEY` | Twelve Data | świece akcji USA (8 zapytań/min, 800/dzień) | adapter niezweryfikowany na żywo |
-| `EODHD_API_KEY` | EODHD | GPW, WIG20, DAX, SAP, Tencent, Samsung (20 zapytań/dzień, 1 rok historii) | adapter niezweryfikowany na żywo; jedno pobranie na instrument na dobę dzięki Vercel Runtime Cache |
+| `FINNHUB_API_KEY` | Finnhub | kursy akcji i ETF-ów USA, wiadomości o spółkach | sprawdzone na Vercelu 21.12.2026 |
+| `TWELVEDATA_API_KEY` | Twelve Data | świece akcji USA (8 zapytań/min, 800/dzień) | sprawdzone na Vercelu 21.12.2026 |
+| `EODHD_API_KEY` | EODHD | GPW, WIG20, DAX, SAP, Tencent, Samsung (20 zapytań/dzień, 1 rok historii) | sprawdzone 21.12.2026; jedno pobranie na instrument na dobę dzięki Vercel Runtime Cache |
 | `STOOQ_API_KEY` | Stooq | GPW, Xetra, Tokio, Hongkong, DAX, WIG20, metale | serwer Vercela dostaje 403; klucz prawdopodobnie tego nie zmieni |
-| `FRED_API_KEY` | FRED | Nasdaq, Dow Jones, Nikkei 225, ropa WTI | adapter niezweryfikowany na żywo |
+| `FRED_API_KEY` | FRED | Nasdaq, Dow Jones, Nikkei 225, ropa WTI | sprawdzone na Vercelu 21.12.2026 |
 
 ## Zasady wyboru źródła
 - Kolejność: `ORDER_US` i `ORDER_OTHER` w `src/lib/providers/index.ts`. Gdy źródło zawiedzie, próbowane jest następne **prawdziwe** źródło; danych syntetycznych nie podstawiamy nigdy.

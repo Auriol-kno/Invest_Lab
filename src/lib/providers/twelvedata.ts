@@ -1,7 +1,6 @@
 // Adapter Twelve Data (https://twelvedata.com/docs). Klucz tylko po stronie serwera.
 // Darmowy plan Basic: 8 kredytów/min i 800/dzień, licencja do ewaluacji (nie do komercyjnego wyświetlania).
-// UWAGA: adapter został napisany wg dokumentacji i przetestowany na odpowiedziach przykładowych (tests/providers.test.ts);
-// nie był uruchomiony na żywym API, bo w środowisku budowy nie było klucza ani dostępu do sieci.
+// Sprawdzony na żywo 21.12.2026 (świece 1D i 1G akcji USA).
 import type { Candle, Instrument, Interval, Quote } from '../types';
 import { ProviderError, RateLimiter, fetchJson } from '../http';
 import type { MarketProvider } from './types';
@@ -58,7 +57,7 @@ export function makeTwelveData(opts: { key: string; limiter: RateLimiter }): Mar
     },
     async getCandles(inst, interval, bars) {
       acquire(1);
-      const json = await fetchJson(url('/time_series', inst, { interval: IV[interval], outputsize: Math.min(bars, 5000), order: 'DESC' }), { provider: 'twelvedata' });
+      const json = await fetchJson(url('/time_series', inst, { interval: IV[interval], outputsize: Math.min(bars, 5000), order: 'DESC', ...(interval === '1h' || interval === '15min' ? { timezone: 'UTC' } : {}) }), { provider: 'twelvedata' });
       return parseTimeSeries(json).slice(-bars);
     },
   };
