@@ -66,7 +66,7 @@
     var q = it.quote, d = it.kind === 'fx' ? 4 : it.price > 1000 ? 0 : 2;
     var t = h('button', { class: 'tile', onclick: function () { openSym(it.id); }, 'aria-label': it.name + ' ' + nf(q.price, d) + ', zmiana ' + pf(q.changePct) },
       h('span', { class: 'nm', text: it.name }), h('span', { class: 'px', text: nf(q.price, q.price > 1000 ? 0 : q.price < 10 ? 4 : 2) }),
-      h('span', { class: 'chg ' + cls(q.changePct), text: q.changePct == null ? 'bez zmiany dziennej' : arrow(q.changePct) + pf(q.changePct) }));
+      h('span', { class: 'chg ' + cls(q.changePct), text: q.changePct == null ? 'zmiana: —' : arrow(q.changePct) + pf(q.changePct) }));
     if (it.notice) t.title = it.notice;
     if (it.spark) { var w = h('span', { class: 'spark-w', html: window.sparkSVG(it.spark, q.changePct >= 0) }); t.appendChild(w); }
     t.appendChild(h('span', { class: 'src', text: (it.sourceLabel || it.source) + ' · ' + asOfText(q) }));
@@ -346,7 +346,7 @@
       main.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Dziennik inwestycyjny' }), jt, h('button', { class: 'btn ghost', style: 'margin-top:8px', text: 'Zapisz notatkę', onclick: function () { if (!jt.value.trim()) return; api('/portfolio/journal', { body: { state: S.pf, text: jt.value } }).then(function (z) { persist(z.state); renderPortfolio(); }).catch(function (e) { banner(e.message, true); }); } }), h('div', { style: 'margin-top:10px' }, st.journal.slice(0, 8).map(function (j) { return h('div', { class: 'small', style: 'padding:4px 0;border-top:1px solid var(--line)' }, h('span', { class: 'muted', text: new Date(j.ts).toLocaleString('pl-PL') + ' — ' }), j.text); }))));
       // eksperyment
       var ex = (st.experiments || []).filter(function (e) { return !e.closedAt; })[0];
-      main.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Tryb eksperymentu: ' + s.experiment.start + ' → ' + s.experiment.end }), h('p', { class: 'small muted', text: 'Cel: wybór ' + s.targetPicks + ' spółek. Eksperyment startował przed dzisiejszą datą — transakcje DEMO nie wchodzą do oceny. Wirtualne wyniki ≠ realne (brak poślizgu, uproszczone koszty).' }), ex ? h('p', { text: 'Aktywny: ' + ex.name + ' — ' + ex.hypothesis }) : h('p', { class: 'muted', text: 'Brak aktywnego eksperymentu.' })));
+      main.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Tryb eksperymentu: ' + s.experiment.start + ' → ' + s.experiment.end }), h('p', { class: 'small muted', text: 'Cel: wybór ' + s.experiment.targetPicks + ' spółek. Eksperyment startował przed dzisiejszą datą — transakcje DEMO nie wchodzą do oceny. Wirtualne wyniki ≠ realne (brak poślizgu, uproszczone koszty).' }), ex ? h('p', { text: 'Aktywny: ' + ex.name + ' — ' + ex.hypothesis }) : h('p', { class: 'muted', text: 'Brak aktywnego eksperymentu.' })));
     });
   }
 
