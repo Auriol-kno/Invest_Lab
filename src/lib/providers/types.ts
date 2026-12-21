@@ -1,6 +1,6 @@
 import type { Candle, DataMode, Instrument, Interval, Quote } from '../types';
 
-export type ProviderId = 'demo' | 'twelvedata' | 'finnhub' | 'massive' | 'stooq' | 'nbp' | 'ecb' | 'fred' | 'coinbase' | 'goldapi';
+export type ProviderId = 'demo' | 'twelvedata' | 'finnhub' | 'massive' | 'stooq' | 'nbp' | 'ecb' | 'fred' | 'coinbase' | 'goldapi' | 'cboe' | 'treasury';
 
 /** Interfejs adaptera dostawcy notowań. Dostawców można wymieniać bez zmian w reszcie aplikacji. */
 export interface MarketProvider {

@@ -24,7 +24,7 @@ export interface Instrument {
   market: Market;
   currency: string; // waluta notowania
   sector?: string;
-  symbols: { twelvedata?: string; finnhub?: string; massive?: string; stooq?: string; fred?: string; nbp?: string; coinbase?: string; goldapi?: string };
+  symbols: { twelvedata?: string; finnhub?: string; massive?: string; stooq?: string; fred?: string; nbp?: string; coinbase?: string; goldapi?: string; cboe?: string; treasury?: string };
   /** Parametry generatora DEMO (syntetyczne — NIE są notowaniami). */
   demoBase: number;
   demoDailyVol: number; // dzienne odchylenie std (ułamek)

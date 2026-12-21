@@ -5,7 +5,7 @@ import { getConfig } from '../src/lib/config';
 import { analyze } from '../src/lib/indicators';
 import { getCandles, getQuote, resetProviderState } from '../src/lib/providers';
 import { aggregate, closeCandle, quoteFromDaily } from '../src/lib/providers/daily';
-import { goldToUsdOz, nbpChunks, parseCoinbaseCandles, parseFrankfurter, parseFredCsv, parseGoldApi } from '../src/lib/providers/free';
+import { goldToUsdOz, nbpChunks, parseCoinbaseCandles, parseFrankfurter, parseFred, parseGoldApi, parseUsCsv } from '../src/lib/providers/free';
 import { parseStooqCsv } from '../src/lib/providers/stooq';
 
 const inst = (id: string) => getInstrument(id)!;
@@ -17,12 +17,18 @@ const mock = (fn: (url: string) => { status?: number; body: string }) => {
 };
 afterEach(() => { globalThis.fetch = realFetch; });
 const cfg = (env: Record<string, string> = {}) => getConfig(env as any);
-const fredCsv = (id: string, n = 300) => `observation_date,${id}\n` + Array.from({ length: n }, (_, i) => `${new Date(Date.now() - (n - i) * 86400000).toISOString().slice(0, 10)},${7000 + i}`).join('\n');
+const usDay = (t: number) => { const [y, m, d] = new Date(t).toISOString().slice(0, 10).split('-'); return `${m}/${d}/${y}`; };
+const spxCsv = (n = 300) => 'DATE,SPX\n' + Array.from({ length: n }, (_, i) => `${usDay(Date.now() - (n - i) * 86400000)},${7000 + i}`).join('\n');
 
-test('FRED CSV: braki (puste i „.") są pomijane, HTML odrzucany', () => {
-  const c = parseFredCsv('observation_date,SP500\n2026-12-16,6974.08\n2026-12-17,\n2026-12-18,.\n2026-12-21,7196.60');
-  assert.deepEqual(c.map((x) => x.c), [6974.08, 7196.6]);
-  assert.throws(() => parseFredCsv('<html>blocked</html>'));
+test('FRED: brak notowania („.") jest pomijany', () => {
+  assert.deepEqual(parseFred({ observations: [{ date: '2026-12-17', value: '7196.60' }, { date: '2026-12-18', value: '.' }] }).map((x) => x.c), [7196.6]);
+  assert.throws(() => parseFred({ error_message: 'x' }));
+});
+test('CSV Cboe i Skarbu USA: data MM/DD/RRRR, właściwa kolumna, HTML odrzucany', () => {
+  const y = parseUsCsv('Date,"1 Mo","10 Yr"\n12/18/2026,4.31,4.98\n12/17/2026,4.31,4.99', '10 Yr', 'treasury');
+  assert.deepEqual(y.map((x) => [new Date(x.t).toISOString().slice(0, 10), x.c]), [['2026-12-17', 4.99], ['2026-12-18', 4.98]]);
+  assert.equal(parseUsCsv('DATE,OPEN,HIGH,LOW,CLOSE\n12/18/2026,1,3,1,2', 'close', 'cboe')[0].c, 2);
+  assert.throws(() => parseUsCsv('<html>', 'close', 'cboe'));
 });
 test('EBC: sortowanie po dacie i zmiana procentowa', () => {
   const c = parseFrankfurter({ rates: { '2026-12-18': { JPY: 161.5 }, '2026-12-17': { JPY: 160 } } }, 'JPY');
@@ -58,10 +64,10 @@ test('agregacja tygodniowa i miesięczna', () => {
   assert.deepEqual(aggregate(d, '1w').map((x) => [x.o, x.h, x.c]), [[1, 2, 2], [3, 3, 3]]);
   assert.equal(aggregate(d, '1mo').length, 2);
 });
-test('bez kluczy: S&P 500 z FRED jako dane rzeczywiste', async () => {
-  mock(() => ({ body: fredCsv('SP500') }));
+test('bez kluczy: S&P 500 z Cboe jako dane rzeczywiste', async () => {
+  mock(() => ({ body: spxCsv() }));
   const q = await getQuote(inst('^GSPC'), cfg());
-  assert.equal(q.mode, 'live'); assert.equal(q.source, 'fred'); assert.equal(q.data.price, 7299);
+  assert.equal(q.mode, 'live'); assert.equal(q.source, 'cboe'); assert.equal(q.data.price, 7299);
   assert.equal((await getCandles(inst('^GSPC'), '1d', 260, cfg())).data.length, 260);
   assert.equal(calls.length, 1, 'kwotowanie i świece korzystają z jednego zapytania');
 });

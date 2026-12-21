@@ -7,7 +7,7 @@ const I = (x: Instrument): Instrument => x;
 
 export const CATALOG: Instrument[] = [
   // --- Indeksy ---
-  I({ id: '^GSPC', name: 'S&P 500', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'SPX', finnhub: '^GSPC', stooq: '^spx', fred: 'SP500' }, demoBase: 7000, demoDailyVol: 0.009 }),
+  I({ id: '^GSPC', name: 'S&P 500', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'SPX', finnhub: '^GSPC', stooq: '^spx', fred: 'SP500', cboe: 'SPX' }, demoBase: 7000, demoDailyVol: 0.009 }),
   I({ id: '^IXIC', name: 'Nasdaq Composite', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'IXIC', finnhub: '^IXIC', stooq: '^ndq', fred: 'NASDAQCOM' }, demoBase: 23000, demoDailyVol: 0.012 }),
   I({ id: '^DJI', name: 'Dow Jones', kind: 'index', market: 'US', currency: 'USD', symbols: { twelvedata: 'DJI', finnhub: '^DJI', stooq: '^dji', fred: 'DJIA' }, demoBase: 48000, demoDailyVol: 0.008 }),
   I({ id: '^N225', name: 'Nikkei 225', kind: 'index', market: 'JP', currency: 'JPY', symbols: { twelvedata: 'N225', finnhub: '^N225', stooq: '^nkx', fred: 'NIKKEI225' }, demoBase: 45000, demoDailyVol: 0.011 }),
@@ -18,8 +18,8 @@ export const CATALOG: Instrument[] = [
   I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD', stooq: 'xagusd', goldapi: 'XAG' }, demoBase: 48, demoDailyVol: 0.017 }),
   I({ id: 'WTI', name: 'Ropa WTI', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'WTI/USD', stooq: 'cl.f', fred: 'DCOILWTICO' }, demoBase: 80, demoDailyVol: 0.02 }),
   I({ id: 'BTC/USD', name: 'Bitcoin', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'BTC/USD', coinbase: 'BTC-USD' }, demoBase: 95000, demoDailyVol: 0.028 }),
-  I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX', fred: 'VIXCLS' }, demoBase: 18, demoDailyVol: 0.05 }),
-  I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y', fred: 'DGS10' }, demoBase: 4.2, demoDailyVol: 0.012 }),
+  I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX', fred: 'VIXCLS', cboe: 'VIX' }, demoBase: 18, demoDailyVol: 0.05 }),
+  I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y', fred: 'DGS10', treasury: '10 Yr' }, demoBase: 4.2, demoDailyVol: 0.012 }),
   // --- Waluty ---
   I({ id: 'USD/PLN', name: 'USD/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'USD/PLN', nbp: 'usd' }, demoBase: 3.7, demoDailyVol: 0.004 }),
   I({ id: 'EUR/PLN', name: 'EUR/PLN', kind: 'fx', market: 'GLOBAL', currency: 'PLN', symbols: { twelvedata: 'EUR/PLN', nbp: 'eur' }, demoBase: 4.25, demoDailyVol: 0.003 }),

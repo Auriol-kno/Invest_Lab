@@ -7,7 +7,7 @@ import { ProviderError, RateLimiter, TtlCache } from '../http';
 import type { Candle, DataEnvelope, Instrument, Interval, Quote } from '../types';
 import { demoProvider } from './demo';
 import { makeFinnhub } from './finnhub';
-import { makeCoinbase, makeEcb, makeFred, makeGoldApi, makeNbp } from './free';
+import { makeCboe, makeCoinbase, makeEcb, makeFred, makeGoldApi, makeNbp, makeTreasury } from './free';
 import { makeMassive } from './massive';
 import { makeStooq } from './stooq';
 import { makeTwelveData } from './twelvedata';
@@ -28,7 +28,8 @@ export function resetProviderState() {
 
 export function liveProviders(cfg: AppConfig): MarketProvider[] {
   if (cfg.dataMode === 'demo') return [];
-  const out: MarketProvider[] = [makeCoinbase(), makeNbp(rawCache), makeEcb(rawCache), makeFred(rawCache), makeGoldApi()];
+  const out: MarketProvider[] = [makeCoinbase(), makeNbp(rawCache), makeEcb(rawCache), makeCboe(rawCache), makeTreasury(rawCache), makeGoldApi()];
+  if (cfg.fred.key) out.push(makeFred(cfg.fred.key, rawCache));
   if (cfg.stooq.key) out.push(makeStooq(cfg.stooq.key, rawCache));
   if (cfg.finnhub.key) out.push(makeFinnhub({ key: cfg.finnhub.key }));
   if (cfg.twelvedata.key) out.push(makeTwelveData({ key: cfg.twelvedata.key, limiter: limiter('twelvedata', cfg.twelvedata.perMin, cfg.twelvedata.perDay) }));
@@ -37,7 +38,7 @@ export function liveProviders(cfg: AppConfig): MarketProvider[] {
 }
 
 const ORDER_US: ProviderId[] = ['finnhub', 'twelvedata', 'stooq', 'massive'];
-const ORDER_OTHER: ProviderId[] = ['coinbase', 'nbp', 'ecb', 'stooq', 'fred', 'goldapi', 'finnhub', 'twelvedata', 'massive'];
+const ORDER_OTHER: ProviderId[] = ['coinbase', 'nbp', 'ecb', 'treasury', 'cboe', 'fred', 'stooq', 'goldapi', 'finnhub', 'twelvedata', 'massive'];
 export const isUsListed = (i: Instrument) => (i.kind === 'stock' || i.kind === 'etf') && i.currency === 'USD';
 
 export function candidates(inst: Instrument, need: 'quote' | 'candles', interval: Interval, cfg = getConfig()): MarketProvider[] {
@@ -50,7 +51,7 @@ export function candidates(inst: Instrument, need: 'quote' | 'candles', interval
 
 function noSource(inst: Instrument, need: 'quote' | 'candles', interval: Interval): ProviderError {
   if (need === 'candles' && (interval === '1h' || interval === '15min') && !isUsListed(inst)) return new ProviderError('Dane śróddzienne nie są dostępne dla tego instrumentu w darmowych źródłach — wybierz interwał 1D, 1T lub 1M.', 'registry', 'unsupported');
-  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data lub Stooq') : inst.symbols.stooq ? 'Stooq' : null;
+  const keys = isUsListed(inst) ? (need === 'quote' ? 'Finnhub lub Twelve Data' : 'Twelve Data lub Stooq') : [inst.symbols.fred && 'FRED', inst.symbols.stooq && 'Stooq'].filter(Boolean).join(' lub ') || null;
   return keys
     ? new ProviderError(`Wymaga darmowego klucza ${keys}.`, 'registry', 'no_key')
     : new ProviderError(need === 'candles' ? 'Darmowe źródła nie udostępniają historii tego instrumentu.' : 'Brak darmowego źródła dla tego instrumentu.', 'registry', 'unsupported');
@@ -83,6 +84,8 @@ const NOTES: Partial<Record<ProviderId, (i: Instrument) => string>> = {
   nbp: (i) => (i.symbols.nbp === 'gold' ? 'Cena złota NBP przeliczona z PLN/g na USD/uncję — wartość przybliżona, publikowana raz dziennie.' : 'Kurs średni NBP, publikowany raz dziennie.'),
   ecb: () => 'Kurs referencyjny EBC, publikowany raz dziennie.',
   fred: () => 'Kurs zamknięcia z bazy FRED — opóźnienie co najmniej 1 dzień roboczy.',
+  cboe: () => 'Kurs zamknięcia z plików historycznych Cboe, aktualizowanych raz dziennie.',
+  treasury: () => 'Rentowność publikowana raz dziennie przez Departament Skarbu USA.',
   stooq: () => 'Dane dzienne Stooq.',
 };
 const noticeFor = (p: MarketProvider, i: Instrument) => (p.mode === 'demo' ? DEMO_NOTICE : NOTES[p.id]?.(i));

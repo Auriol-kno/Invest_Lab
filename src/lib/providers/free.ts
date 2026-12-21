@@ -1,9 +1,10 @@
 // Darmowe źródła działające BEZ klucza API:
 //  • NBP (api.nbp.pl) — średnie kursy tabeli A i cena złota; publikacja raz dziennie,
 //  • Frankfurter (api.frankfurter.dev) — kursy referencyjne EBC; raz dziennie,
-//  • FRED (fred.stlouisfed.org) — indeksy USA, Nikkei, VIX, rentowność 10L, ropa WTI; zamknięcia, 1+ dzień opóźnienia,
+//  • Cboe — VIX i S&P 500, oficjalne pliki historyczne; Departament Skarbu USA — rentowność 10L,
 //  • Coinbase Exchange — kryptowaluty na żywo ze świecami OHLCV,
 //  • gold-api.com — bieżąca cena srebra (bez historii).
+// Dodatkowo FRED: indeksy USA, Nikkei, ropa WTI — wymaga darmowego klucza.
 import { ProviderError, TtlCache, fetchJson, fetchText } from '../http';
 import type { Candle, Instrument, Interval, Quote } from '../types';
 import { aggregate, closeCandle, daysAgo, daysFor, isoDay, makeDaily } from './daily';
@@ -59,16 +60,48 @@ export const makeEcb = (cache: TtlCache): MarketProvider => makeDaily({
   },
 });
 
-// --- FRED (publiczny eksport CSV, bez klucza) ----------------------------------------------------------------
-export function parseFredCsv(csv: string): Candle[] {
-  const lines = csv.trim().split(/\r?\n/);
-  if (!/^"?(observation_date|DATE)"?,/i.test(lines[0] ?? '')) throw new ProviderError('FRED: nieoczekiwany format CSV.', 'fred', 'bad_response');
-  return clean(lines.slice(1).map((l) => { const [d, v] = l.split(','); return closeCandle(d, v === '' || v === '.' || v === undefined ? NaN : Number(v)); }));
+// --- FRED (oficjalne API, darmowy klucz) --------------------------------------------------------------------
+// Publiczny eksport CSV (fredgraph.csv) odrzuca zapytania z serwerów Vercela (403), dlatego używamy API z kluczem.
+export function parseFred(j: any): Candle[] {
+  if (!Array.isArray(j?.observations)) throw new ProviderError('FRED: nieoczekiwany format odpowiedzi.', 'fred', 'bad_response');
+  return clean(j.observations.map((o: any) => closeCandle(o.date, o.value === '.' || o.value === '' ? NaN : Number(o.value))));
 }
-export const makeFred = (cache: TtlCache): MarketProvider => makeDaily({
+export const makeFred = (key: string, cache: TtlCache): MarketProvider => makeDaily({
   id: 'fred', label: 'FRED', closeOnly: true, cache, steps: [450, 2600],
   supports: (i) => !!i.symbols.fred,
-  load: async (i, days) => parseFredCsv(await fetchText(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${i.symbols.fred}&cosd=${daysAgo(days)}`, { provider: 'fred', headers: UA, timeoutMs: 12_000 })),
+  load: async (i, days) => parseFred(await fetchJson(`https://api.stlouisfed.org/fred/series/observations?series_id=${i.symbols.fred}&observation_start=${daysAgo(days)}&file_type=json&api_key=${encodeURIComponent(key)}`, { provider: 'fred', headers: UA })),
+});
+
+// --- Pliki CSV z datą MM/DD/RRRR: Cboe (VIX, S&P 500) i Departament Skarbu USA (rentowności) ---------------------
+const usDate = (s: string) => { const [m, d, y] = s.replace(/"/g, '').split('/'); return `${y}-${m?.padStart(2, '0')}-${d?.padStart(2, '0')}`; };
+/** `column` = nazwa kolumny z kursem zamknięcia; brak kolumny = błąd (nie zgadujemy). */
+export function parseUsCsv(csv: string, column: string, provider: string): Candle[] {
+  const lines = csv.trim().split(/\r?\n/);
+  const head = (lines[0] ?? '').replace(/"/g, '').split(',').map((x) => x.trim().toLowerCase());
+  const col = head.indexOf(column.toLowerCase());
+  if (head[0] !== 'date' || col < 0) throw new ProviderError('Nieoczekiwany format pliku CSV.', provider, 'bad_response');
+  return clean(lines.slice(1).map((l) => { const f = l.split(','); return closeCandle(usDate(f[0]), f[col] ? Number(f[col]) : NaN); }));
+}
+export const makeCboe = (cache: TtlCache): MarketProvider => makeDaily({
+  id: 'cboe', label: 'Cboe', closeOnly: true, cache, steps: [2600],
+  supports: (i) => !!i.symbols.cboe,
+  async load(i, days) {
+    const csv = await fetchText(`https://cdn.cboe.com/api/global/us_indices/daily_prices/${i.symbols.cboe}_History.csv`, { provider: 'cboe', headers: UA });
+    return parseUsCsv(csv, /^"?date"?,"?open/i.test(csv) ? 'close' : i.symbols.cboe!, 'cboe').filter((c) => c.t >= Date.now() - days * DAY);
+  },
+});
+export const makeTreasury = (cache: TtlCache): MarketProvider => makeDaily({
+  id: 'treasury', label: 'Skarb USA', closeOnly: true, cache, steps: [350, 2600],
+  supports: (i) => !!i.symbols.treasury,
+  async load(i, days) {
+    const y1 = new Date().getUTCFullYear(), y0 = new Date(Date.now() - days * DAY).getUTCFullYear();
+    const years = Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k);
+    const parts = await Promise.all(years.map((y) => fetchText(`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/${y}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${y}&_format=csv`, { provider: 'treasury', headers: UA, timeoutMs: 12_000 })
+      // Na początku stycznia plik nowego roku bywa pusty — nie może to zablokować reszty.
+      .then((csv) => parseUsCsv(csv, i.symbols.treasury!, 'treasury'), (e) => { if (y === y1 && years.length > 1) return []; throw e; })
+      .catch((e) => { if (y === y1 && years.length > 1) return []; throw e; })));
+    return parts.flat().sort((a, b) => a.t - b.t);
+  },
 });
 
 // --- Coinbase Exchange ------------------------------------------------------------------------------------
