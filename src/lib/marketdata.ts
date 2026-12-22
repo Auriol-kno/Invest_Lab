@@ -3,8 +3,8 @@
 export interface MarketTab { id: string; label: string; desc: string; ids: string[] }
 
 export const MARKET_TABS: MarketTab[] = [
-  { id: 'us', label: 'USA', desc: 'Główne indeksy amerykańskie i zmienność.', ids: ['^GSPC', '^IXIC', '^DJI', '^NDX', '^RUT', 'VIX'] },
-  { id: 'eu', label: 'Europa', desc: 'Indeksy europejskie, w tym GPW.', ids: ['^GDAXI', '^FTSE', '^FCHI', 'WIG20', '^IBEX', '^SSMI', 'MWIG40', 'WIG'] },
+  { id: 'us', label: 'USA', desc: 'Główne indeksy amerykańskie i zmienność.', ids: ['^GSPC', '^IXIC', '^DJI', '^NDX', 'VIX'] },
+  { id: 'eu', label: 'Europa', desc: 'Indeksy europejskie, w tym GPW.', ids: ['^GDAXI', '^FCHI', 'WIG20', '^IBEX', '^SSMI', 'MWIG40', 'WIG'] },
   { id: 'asia', label: 'Azja', desc: 'Indeksy Azji i Pacyfiku.', ids: ['^N225', '^HSI', '^SSEC', '^KS11', '^AXJO'] },
   { id: 'fx', label: 'Waluty', desc: 'Główne pary walutowe oraz kursy do złotego.', ids: ['EUR/USD', 'USD/JPY', 'GBP/USD', 'USD/PLN', 'EUR/PLN', 'USD/CHF', 'USD/CNY', 'GBP/PLN', 'CHF/PLN', 'USD/HKD', 'USD/KRW'] },
   { id: 'crypto', label: 'Kryptowaluty', desc: 'Największe kryptowaluty (notowania z Coinbase).', ids: ['BTC/USD', 'ETH/USD', 'XRP/USD', 'SOL/USD', 'ADA/USD', 'DOGE/USD', 'LTC/USD'] },

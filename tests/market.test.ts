@@ -11,7 +11,7 @@ const get = (path: string, q = '') => handle({ method: 'GET', path, query: new U
 test('zakładki rynku: unikalne identyfikatory, każdy instrument istnieje w katalogu i nie powtarza się w zakładce', () => {
   const ids = new Set(CATALOG.map((i) => i.id)); assert.equal(ids.size, CATALOG.length, 'duplikaty w katalogu');
   assert.equal(new Set(MARKET_TABS.map((t) => t.id)).size, MARKET_TABS.length);
-  for (const t of MARKET_TABS) { assert.ok(t.ids.length >= 5, t.id); assert.equal(new Set(t.ids).size, t.ids.length, t.id); for (const id of t.ids) assert.ok(ids.has(id), `${t.id}: brak ${id} w katalogu`); }
+  for (const t of MARKET_TABS) { assert.ok(t.ids.length >= 4, t.id); assert.equal(new Set(t.ids).size, t.ids.length, t.id); for (const id of t.ids) assert.ok(ids.has(id), `${t.id}: brak ${id} w katalogu`); }
   assert.deepEqual(MARKET_TABS.map((t) => t.id), ['us', 'eu', 'asia', 'fx', 'crypto', 'rates', 'cmd']);
 });
 

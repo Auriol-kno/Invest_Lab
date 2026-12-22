@@ -33,7 +33,7 @@ export const CATALOG: Instrument[] = [
   I({ id: 'USD/KRW', name: 'USD/KRW', kind: 'fx', market: 'GLOBAL', currency: 'KRW', symbols: { twelvedata: 'USD/KRW' }, demoBase: 1400, demoDailyVol: 0.005 }),
   // --- Rozszerzenie pod widok „Dane rynkowe” (symbole Stooq/FRED/NBP/Coinbase NIEZWERYFIKOWANE na żywo — brak danych pokaże błąd przy wierszu) ---
   I({ id: '^NDX', name: 'Nasdaq 100', kind: 'index', market: 'US', currency: 'USD', symbols: { eodhd: 'NDX.INDX', fred: 'NASDAQ100', stooq: '^ndx' }, demoBase: 25000, demoDailyVol: 0.012 }),
-  I({ id: '^RUT', name: 'Russell 2000', kind: 'index', market: 'US', currency: 'USD', symbols: { eodhd: 'RUT.INDX', fred: 'RU2000PR', stooq: '^rut' }, demoBase: 2300, demoDailyVol: 0.013 }),
+  I({ id: '^RUT', name: 'Russell 2000', kind: 'index', market: 'US', currency: 'USD', symbols: { eodhd: 'RUT.INDX', stooq: '^rut' }, demoBase: 2300, demoDailyVol: 0.013 }),
   I({ id: '^FTSE', name: 'FTSE 100', kind: 'index', market: 'EU', currency: 'GBP', symbols: { eodhd: 'FTSE.INDX|UKX.INDX', stooq: '^ukx' }, demoBase: 9000, demoDailyVol: 0.007 }),
   I({ id: '^FCHI', name: 'CAC 40', kind: 'index', market: 'EU', currency: 'EUR', symbols: { eodhd: 'FCHI.INDX', stooq: '^cac' }, demoBase: 8000, demoDailyVol: 0.009 }),
   I({ id: '^IBEX', name: 'IBEX 35', kind: 'index', market: 'EU', currency: 'EUR', symbols: { eodhd: 'IBEX.INDX', stooq: '^ibex' }, demoBase: 13000, demoDailyVol: 0.009 }),
