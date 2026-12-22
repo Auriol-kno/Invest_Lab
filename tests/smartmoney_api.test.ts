@@ -2,6 +2,8 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeEdgar } from './fixtures/edgar';
 import { handle } from '../src/server/router';
+import { CATALOG } from '../src/lib/catalog';
+import { PROFILES, profileFor } from '../src/lib/profiles';
 
 const realFetch = globalThis.fetch;
 before(() => { process.env.DATA_MODE = 'demo'; process.env.SEC_USER_AGENT = 'Test test@example.com'; globalThis.fetch = fakeEdgar(realFetch); });
@@ -71,10 +73,7 @@ test('GET /api/profile: karta BTC i PLTR, fallback dla rodzaju, 404 dla nieznane
 });
 
 test('Katalog: każdy instrument ma kartę lub opis ogólny; surowce/krypto/energia dodane', async () => {
-  const { CATALOG } = await import('../src/lib/catalog');
-  const { profileFor } = await import('../src/lib/profiles');
   for (const i of CATALOG) { const { profile } = profileFor(i); assert.ok(profile.oneLiner && profile.model && profile.risks.length, i.id); }
   for (const id of ['ETH/USD', 'SOL/USD', 'BRENT', 'NATGAS', 'COPPER', 'PLTR', 'XOM']) assert.ok(CATALOG.find((x) => x.id === id), id);
-  const { PROFILES } = await import('../src/lib/profiles');
   for (const i of CATALOG.filter((x) => x.kind !== 'etf')) if (!PROFILES[i.id]) assert.fail(`brak karty szczegółowej: ${i.id}`);
 });

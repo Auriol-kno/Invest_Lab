@@ -373,13 +373,16 @@
     opts.forEach(function (o) { var b = h('button', { 'aria-pressed': String(o[0] === cur), text: o[1], onclick: function () { seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); cb(o[0]); } }); seg.appendChild(b); });
     return seg;
   }
+  /* Zakresy w stylu Revoluta: [etykieta, interwał świec, dni widoku (0 = cała historia)] */
+  var RANGES = [['1D', '15min', 1], ['1T', '1h', 7], ['1M', '1d', 30], ['3M', '1d', 91], ['1R', '1d', 365], ['Max', '1w', 0]];
   R.analysis = function () {
     main.textContent = '';
     var body = h('div', {});
     var head = h('div', { class: 'row', style: 'margin-bottom:12px' }, h('div', {}, h('h1', { text: 'Analiza spółki' })));
     var load = function () { loadAnalysis(body); };
     var ctl = h('div', { class: 'row', style: 'margin-bottom:12px' }, symbolPicker(load),
-      segment([['15min', '15m'], ['1h', '1G'], ['1d', '1D'], ['1w', '1T'], ['1mo', '1M']], S.interval, function (v) { S.interval = v; store('interval', v); load(); }, 'Interwał'));
+      segment(RANGES.map(function (r) { return [r[0], r[0]]; }), S.rangeKey || '', function (v) { var r = RANGES.filter(function (q) { return q[0] === v; })[0]; S.rangeKey = v; S.days = r[2]; S.interval = r[1]; store('interval', r[1]); load(); }, 'Zakres'),
+      segment([['15min', '15m'], ['1h', '1G'], ['1d', '1D'], ['1w', '1T'], ['1mo', '1M']], S.interval, function (v) { S.interval = v; S.days = 0; S.rangeKey = ''; store('interval', v); load(); }, 'Interwał świec'));
     main.appendChild(head); main.appendChild(ctl); main.appendChild(body);
     load(); return Promise.resolve();
   };
@@ -391,14 +394,29 @@
       body.appendChild(h('div', { class: 'row', style: 'margin-bottom:10px;align-items:center' }, h('div', { style: 'font-size:24px;font-weight:700', text: nf(last[4], last[4] < 10 ? 4 : 2) + ' ' + a.currency }), h('span', { class: 'chg ' + cls(chg), text: arrow(chg) + pf(chg) }), modeBadge(a.mode), h('span', { class: 'muted small', text: a.name + ' · ' + (a.sourceLabel || a.source) + ' · ostatnie dane ' + new Date(last[0]).toISOString().slice(0, 10) })));
       if (a.notice) body.appendChild(h('p', { class: 'small warn', text: a.notice }));
       var box = h('div', { class: 'chartbox' }); body.appendChild(box);
-      var chart = new window.CandleChart(box, { bars: S.interval === '1d' ? 120 : 100 }); S.charts.push(chart); chart.set(a);
-      var tg = h('div', { class: 'row', style: 'margin:10px 0' });
-      [['sma20', 'SMA20'], ['sma50', 'SMA50'], ['sma200', 'SMA200'], ['bb', 'Bollinger'], ['levels', 'Poziomy'], ['vol', 'Wolumen'], ['rsi', 'RSI'], ['macd', 'MACD']].forEach(function (t) {
-        var cb = h('input', { type: 'checkbox', id: 'tg_' + t[0], style: 'min-height:auto' }); cb.checked = !!chart.show[t[0]]; cb.addEventListener('change', function () { chart.toggle(t[0], cb.checked); });
-        tg.appendChild(h('label', { for: 'tg_' + t[0], style: 'flex-direction:row;align-items:center;gap:6px;min-height:36px' }, cb, t[1]));
+      var chart = new window.CandleChart(box, { bars: S.interval === '1d' ? 120 : 100, key: S.sym, days: S.rangeKey ? S.days : 0 }); S.charts.push(chart); chart.set(a);
+      body.insertBefore(chart.toolbar(), box);
+      var tg = h('div', { style: 'margin:10px 0' });
+      var GROUPS = [['Nakładki', [['sma20', 'SMA20'], ['sma50', 'SMA50'], ['sma200', 'SMA200'], ['ema12', 'EMA12'], ['ema26', 'EMA26'], ['vwap', 'VWAP'], ['bb', 'Bollinger'], ['kc', 'Keltner'], ['dc', 'Donchian'], ['ich', 'Ichimoku'], ['sar', 'Parabolic SAR'], ['st', 'Supertrend'], ['levels', 'Wsparcia/opory'], ['pivots', 'Pivoty'], ['autofib', 'Auto-Fibonacci']]],
+        ['Panele', [['vol', 'Wolumen'], ['rsi', 'RSI'], ['macd', 'MACD'], ['stoch', 'Stochastic'], ['willr', 'Williams %R'], ['cci', 'CCI'], ['mfi', 'MFI'], ['aroon', 'Aroon'], ['adx', 'ADX/DI'], ['atr', 'ATR'], ['obv', 'OBV']]]];
+      GROUPS.forEach(function (gr) {
+        var det = h('details', { class: 'card', style: 'padding:8px 12px;margin:8px 0' }, h('summary', { text: gr[0] + ' (' + gr[1].length + ')', style: 'cursor:pointer;font-weight:600' }));
+        var row = h('div', { class: 'row', style: 'margin-top:8px' });
+        gr[1].forEach(function (t) {
+          var cb = h('input', { type: 'checkbox', id: 'tg_' + t[0], style: 'min-height:auto' }); cb.checked = !!chart.show[t[0]]; cb.addEventListener('change', function () { chart.toggle(t[0], cb.checked); });
+          row.appendChild(h('label', { for: 'tg_' + t[0], style: 'flex-direction:row;align-items:center;gap:6px;min-height:36px' }, cb, t[1]));
+        });
+        det.appendChild(row); tg.appendChild(det); if (gr[0] === 'Nakładki') det.open = true;
       });
       body.appendChild(tg);
-      body.appendChild(h('p', { class: 'small muted', text: 'Wykres: przeciągnij, aby przesuwać; kółko myszy lub szczypnięcie, aby przybliżyć; strzałki i +/− na klawiaturze. ▲▼ — wybicia, ✕ — fałszywe wybicie.' }));
+      body.appendChild(h('p', { class: 'small muted', text: 'Wykres: przeciągnij, aby przesuwać; kółko myszy lub szczypnięcie, aby przybliżyć; strzałki i +/− na klawiaturze. ▲▼ — wybicia, ✕ — fałszywe wybicie. Rysunki (linie, Fibonacci, pomiar) zapisują się w tej przeglądarce osobno dla każdego instrumentu.' }));
+      if (a.autoFib) {
+        var af = a.autoFib, fc = h('div', { class: 'card', style: 'margin-bottom:14px' }, h('h3', { text: 'Fibonacci z ostatniego ruchu (wykryty automatycznie)' }),
+          h('p', { class: 'small', text: 'Ruch ' + (af.direction === 'up' ? 'wzrostowy' : 'spadkowy') + ' z ' + nf(af.from) + ' do ' + nf(af.to) + '. Najbliższy poziom do bieżącej ceny: ' + (af.nearest ? af.nearest.ratio + ' (' + nf(af.nearest.price) + ')' : '—') + '.' }));
+        var ft = h('div', { class: 'scroll-x' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', { text: 'Zniesienie' }), h('th', { text: 'Cena' }), h('th', { text: 'Rozszerzenie' }), h('th', { text: 'Cena' }))),
+          h('tbody', {}, af.levels.map(function (l, i) { var e = af.extensions[i]; return h('tr', {}, h('td', { text: String(l.ratio) }), h('td', { text: nf(l.price) }), h('td', { text: e ? String(e.ratio) : '' }), h('td', { text: e ? nf(e.price) : '' })); }))));
+        fc.appendChild(ft); fc.appendChild(h('p', { class: 'small muted', text: af.note + ' Włącz „Auto-Fibonacci” w nakładkach, aby zobaczyć poziomy na wykresie.' })); body.appendChild(fc);
+      }
       // wskaźniki
       var L = a.last;
       body.appendChild(h('div', { class: 'grid g4', style: 'margin-bottom:14px' }, [['RSI(14)', nf(L.rsi, 1)], ['MACD hist.', nf(L.macdHist, 3)], ['ATR(14)', nf(L.atr, 3)], ['ADX(14)', nf(L.adx, 1)], ['SMA50', nf(L.sma50)], ['SMA200', nf(L.sma200)], ['Zmienność roczna', L.volatility != null ? nf(L.volatility, 1) + '%' : '—'], ['Siła względna vs S&P 500', L.relStrength != null ? nf(L.relStrength, 2) : '—']].map(function (m) { return h('div', { class: 'card' }, h('div', { class: 'small muted', text: m[0] }), h('div', { style: 'font-size:18px;font-weight:650', text: m[1] })); })));

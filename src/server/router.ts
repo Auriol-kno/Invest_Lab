@@ -17,6 +17,7 @@ import { sessionStatus } from '../lib/sessions';
 import { comparePortfolios, consensus, digest, portfolioStats, summarizeInsiders, turnoverPct, type FundView } from '../lib/smartmoney/compare';
 import { loadHoldings, loadInsiders, pickFilings, submissions, tickerByName, normName } from '../lib/smartmoney/edgar';
 import { CIK_RE, FUNDS } from '../lib/smartmoney/funds';
+import { autoFib, extraSeries, pivots } from '../lib/ta2';
 import { profileFor } from '../lib/profiles';
 import { FEATURES, STATUS_LABEL } from '../lib/features';
 import { fundamentalsMissing, investScore, momentumComponent, riskComponent, smartMoneyComponent, trendComponent } from '../lib/score';
@@ -195,11 +196,15 @@ const routes: Record<string, Handler> = {
     const names = ['sma20', 'sma50', 'sma200', 'ema12', 'ema26', 'bbUpper', 'bbMid', 'bbLower', 'rsi', 'macd', 'macdSignal', 'macdHist', 'atr', 'adx', 'plusDI', 'minusDI', 'volatility', 'roc10', 'vwap', 'relStrength'];
     const series: Record<string, (number | null)[]> = {};
     for (const n of names) if (pack.series[n]) series[n] = pack.series[n].map(sig);
+    const extra = extraSeries(env.data);
+    for (const [n, arr] of Object.entries(extra)) series[n] = arr.map(sig);
+    const pv = env.data.length >= 2 && !env.closeOnly ? pivots(env.data[env.data.length - 2]) : null;
+    const fib = env.closeOnly ? null : autoFib(env.data);
     return {
       symbol: i.id, name: i.name, kind: i.kind, currency: i.currency, sector: i.sector, interval: iv, mode: env.mode, source: env.source, sourceLabel: env.sourceLabel, closeOnly: !!env.closeOnly, notice: env.notice, fetchedAt: env.fetchedAt,
       candles: env.data.map((c) => [c.t, sig(c.o), sig(c.h), sig(c.l), sig(c.c), c.v]),
       series, last: Object.fromEntries(Object.entries(pack.last).map(([k, v]) => [k, sig(v)])),
-      trend: pack.trend, levels: pack.levels, gaps: pack.gaps, breakouts: pack.breakouts, patterns: pack.patterns, signals: pack.signals, conflict: pack.conflict, notes: pack.notes,
+      pivots: pv, autoFib: fib ? { ...fib, from: sig(fib.from), to: sig(fib.to), levels: fib.levels.map((l) => ({ ratio: l.ratio, price: sig(l.price) })), extensions: fib.extensions.map((l) => ({ ratio: l.ratio, price: sig(l.price) })), nearest: fib.nearest ? { ratio: fib.nearest.ratio, price: sig(fib.nearest.price) } : null } : null, trend: pack.trend, levels: pack.levels, gaps: pack.gaps, breakouts: pack.breakouts, patterns: pack.patterns, signals: pack.signals, conflict: pack.conflict, notes: pack.notes,
     };
   },
 

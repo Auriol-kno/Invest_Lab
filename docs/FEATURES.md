@@ -14,3 +14,8 @@ Trend 25, momentum 20, ryzyko 15, Smart Money 20, fundamenty 20 (niepodłączone
 
 ## AI Analyst
 Teza/antyteza, pre-mortem, wyjaśnienie dla początkującego (`POST /api/analyst/ask` z `preset`) — wymagają klucza modelu AI.
+
+## Analiza techniczna (dodane)
+- Wskaźniki: Ichimoku, Supertrend, Parabolic SAR, Stochastic, Williams %R, CCI, MFI, OBV, Aroon, Keltner, Donchian, pivoty, EMA, VWAP, ADX/DI, ATR.
+- Narzędzia rysowania i Fibonacciego (zniesienia, rozszerzenia, wachlarz, strefy czasowe), pomiar, auto-Fibonacci; rysunki w localStorage per instrument.
+- Zakresy 1D/1T/1M/3M/1R/Max. Brak: zlecenia, kolekcje, alerty cenowe, synchronizacja rysunków.
