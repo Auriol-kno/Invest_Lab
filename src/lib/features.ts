@@ -47,6 +47,13 @@ export const FEATURES: Feature[] = [
   { id: 'fundamentals', group: 'Analiza', name: 'Fundamenty (przychody, EPS, P/E, FCF, marże)', status: 'planowane',
     what: 'Dane finansowe spółek i wskaźniki wyceny.', how: 'Adapter Financial Modeling Prep (darmowy plan 250 zapytań/dzień).', limits: 'Do czasu wdrożenia ekran pokazuje „brak danych”, a nie zera.' },
   { id: 'links', group: 'Analiza', name: 'Mapa powiązań rynkowych', status: 'planowane', what: 'Graf zależności spółka–sektor–surowiec–waluta z rozróżnieniem korelacji i przyczynowości.', how: 'Korelacje kroczące z cen + łańcuchy dostaw z dokumentów spółek.', limits: 'Dziś dostępna macierz korelacji pozycji w Portfel Lab.' },
+  { id: 'profiles', group: 'Analiza', name: 'Karta instrumentu: geneza, cel, mechanizm', status: 'dziala', liveTested: true,
+    what: 'Dla każdego instrumentu: skąd się wziął (np. bitcoin, ethereum, złoto, Palantir), jaki problem rozwiązuje, jak działa i zarabia, co porusza ceną, główne ryzyka i częste nieporozumienia.',
+    how: 'Opisy redakcyjne w kodzie (src/lib/profiles.ts), bez bieżących liczb; przy kartach spółek link do raportów w SEC, przy bitcoinie do oryginalnego dokumentu.',
+    limits: 'Pokryte instrumenty z katalogu (surowce, krypto, główne spółki, indeksy, waluty); pozostałe dostają opis ogólny dla rodzaju. To wiedza ogólna do czerwca 2026 — weryfikuj w źródłach.' },
+  { id: 'assets', group: 'Rynek', name: 'Surowce, energia i kryptowaluty', status: 'czesciowo', liveTested: false,
+    what: 'Złoto, srebro, ropa WTI i Brent, gaz ziemny, miedź oraz Bitcoin, Ethereum i Solana — notowania i analiza techniczna jak dla akcji.',
+    how: 'Kryptowaluty z Coinbase (bez klucza), surowce z darmowych źródeł (Stooq, FRED).', limits: 'Notowania ciągłe kontraktów terminowych zawierają skoki przy zmianie kontraktu. Tych aktywów nie da się kupić w wirtualnym portfelu (tylko akcje i ETF-y). Źródła dla nowych symboli niesprawdzone na żywo.' },
   // --- AI ---
   { id: 'report14', group: 'AI Analyst', name: 'Raport 14 sekcji (regułowy)', status: 'dziala', liveTested: true,
     what: 'Struktura: stan, trend, sygnały, poziomy, scenariusze zmienności, ryzyka, co unieważni tezę — każde zdanie oznaczone jako FAKT / WYLICZENIE / INTERPRETACJA / BRAK DANYCH.', how: 'Silnik regułowy działa bez AI i bez klucza.', limits: 'Scenariusze wynikają z zmienności i ATR, nie z prognozy.' },

@@ -18,6 +18,11 @@ export const CATALOG: Instrument[] = [
   I({ id: 'XAG/USD', name: 'Srebro', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'XAG/USD', stooq: 'xagusd', goldapi: 'XAG' }, demoBase: 48, demoDailyVol: 0.017 }),
   I({ id: 'WTI', name: 'Ropa WTI', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'WTI/USD', stooq: 'cl.f', fred: 'DCOILWTICO' }, demoBase: 80, demoDailyVol: 0.02 }),
   I({ id: 'BTC/USD', name: 'Bitcoin', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'BTC/USD', coinbase: 'BTC-USD' }, demoBase: 95000, demoDailyVol: 0.028 }),
+  I({ id: 'ETH/USD', name: 'Ethereum', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'ETH/USD', coinbase: 'ETH-USD' }, demoBase: 3500, demoDailyVol: 0.035 }),
+  I({ id: 'SOL/USD', name: 'Solana', kind: 'crypto', market: 'GLOBAL', currency: 'USD', symbols: { twelvedata: 'SOL/USD', coinbase: 'SOL-USD' }, demoBase: 180, demoDailyVol: 0.045 }),
+  I({ id: 'BRENT', name: 'Ropa Brent', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { stooq: 'cb.f', fred: 'DCOILBRENTEU' }, demoBase: 84, demoDailyVol: 0.02 }),
+  I({ id: 'NATGAS', name: 'Gaz ziemny (Henry Hub)', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { stooq: 'ng.f', fred: 'DHHNGSP' }, demoBase: 3.5, demoDailyVol: 0.035 }),
+  I({ id: 'COPPER', name: 'Miedź', kind: 'commodity', market: 'GLOBAL', currency: 'USD', symbols: { stooq: 'hg.f' }, demoBase: 4.5, demoDailyVol: 0.015 }),
   I({ id: 'VIX', name: 'VIX (zmienność)', kind: 'volatility', market: 'US', currency: 'pkt', symbols: { twelvedata: 'VIX', finnhub: '^VIX', fred: 'VIXCLS', cboe: 'VIX' }, demoBase: 18, demoDailyVol: 0.05 }),
   I({ id: 'US10Y', name: 'Rentowność USA 10L', kind: 'yield', market: 'US', currency: '%', symbols: { twelvedata: 'US10Y', fred: 'DGS10', treasury: '10 Yr' }, demoBase: 4.2, demoDailyVol: 0.012 }),
   // --- Waluty ---
@@ -28,6 +33,9 @@ export const CATALOG: Instrument[] = [
   I({ id: 'USD/KRW', name: 'USD/KRW', kind: 'fx', market: 'GLOBAL', currency: 'KRW', symbols: { twelvedata: 'USD/KRW' }, demoBase: 1400, demoDailyVol: 0.005 }),
   // --- Akcje (kandydaci do watchlisty; dostępność w Revolut do potwierdzenia ręcznie) ---
   I({ id: 'NVDA', name: 'NVIDIA', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'NVDA', finnhub: 'NVDA', massive: 'NVDA', stooq: 'nvda.us' }, demoBase: 140, demoDailyVol: 0.026 }),
+  I({ id: 'PLTR', name: 'Palantir', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'PLTR', finnhub: 'PLTR', massive: 'PLTR', stooq: 'pltr.us' }, demoBase: 75, demoDailyVol: 0.035 }),
+  I({ id: 'XOM', name: 'Exxon Mobil', kind: 'stock', market: 'US', currency: 'USD', sector: 'Energia', symbols: { twelvedata: 'XOM', finnhub: 'XOM', massive: 'XOM', stooq: 'xom.us' }, demoBase: 110, demoDailyVol: 0.014 }),
+  I({ id: 'CVX', name: 'Chevron', kind: 'stock', market: 'US', currency: 'USD', sector: 'Energia', symbols: { twelvedata: 'CVX', finnhub: 'CVX', massive: 'CVX', stooq: 'cvx.us' }, demoBase: 150, demoDailyVol: 0.014 }),
   I({ id: 'MSFT', name: 'Microsoft', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'MSFT', finnhub: 'MSFT', massive: 'MSFT', stooq: 'msft.us' }, demoBase: 430, demoDailyVol: 0.014 }),
   I({ id: 'AAPL', name: 'Apple', kind: 'stock', market: 'US', currency: 'USD', sector: 'Technologia', symbols: { twelvedata: 'AAPL', finnhub: 'AAPL', massive: 'AAPL', stooq: 'aapl.us' }, demoBase: 230, demoDailyVol: 0.015 }),
   I({ id: 'AMZN', name: 'Amazon', kind: 'stock', market: 'US', currency: 'USD', sector: 'Konsumpcyjne cykliczne', symbols: { twelvedata: 'AMZN', finnhub: 'AMZN', massive: 'AMZN', stooq: 'amzn.us' }, demoBase: 200, demoDailyVol: 0.018 }),

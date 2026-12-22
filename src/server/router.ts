@@ -17,6 +17,7 @@ import { sessionStatus } from '../lib/sessions';
 import { comparePortfolios, consensus, digest, portfolioStats, summarizeInsiders, turnoverPct, type FundView } from '../lib/smartmoney/compare';
 import { loadHoldings, loadInsiders, pickFilings, submissions, tickerByName, normName } from '../lib/smartmoney/edgar';
 import { CIK_RE, FUNDS } from '../lib/smartmoney/funds';
+import { profileFor } from '../lib/profiles';
 import { FEATURES, STATUS_LABEL } from '../lib/features';
 import { fundamentalsMissing, investScore, momentumComponent, riskComponent, smartMoneyComponent, trendComponent } from '../lib/score';
 import type { Candle, Instrument, Interval, NewsItem } from '../lib/types';
@@ -214,6 +215,12 @@ const routes: Record<string, Handler> = {
       } catch { /* reakcja opcjonalna */ }
     }
     return { mode: b.mode, items, feedStatus: b.status, notice: b.notice, latency: { count: items.length, medianSec: median(items.map((n) => n.latencySec)) }, fetchedAt: Date.now() };
+  },
+
+  'GET /api/profile': async (req) => {
+    const i = inst(req.query.get('symbol'));
+    const { profile, specific } = profileFor(i);
+    return { symbol: i.id, name: i.name, kind: i.kind, profile, specific, knowledgeAsOf: '2026-06', notice: 'Opis redakcyjny z wiedzy ogólnej, bez bieżących liczb i wycen; nie pochodzi z feedu danych. Fakty historyczne sprawdź w źródłach pierwotnych. To materiał edukacyjny, nie rekomendacja.' };
   },
 
   'GET /api/features': async () => ({ features: FEATURES, statusLabels: STATUS_LABEL }),
@@ -424,7 +431,7 @@ const routes: Record<string, Handler> = {
 };
 
 /** Publiczne dane rynkowe bez danych użytkownika — wspólny cache CDN oszczędza darmowe limity dostawców. */
-const CDN_CACHE: Record<string, number> = { 'GET /api/quotes': 60, 'GET /api/risk': 300, 'GET /api/analysis': 120, 'GET /api/news': 300, 'GET /api/smartmoney/fund': 3600, 'GET /api/smartmoney/insiders': 1800, 'GET /api/score': 300, 'GET /api/features': 3600 };
+const CDN_CACHE: Record<string, number> = { 'GET /api/quotes': 60, 'GET /api/risk': 300, 'GET /api/analysis': 120, 'GET /api/news': 300, 'GET /api/smartmoney/fund': 3600, 'GET /api/smartmoney/insiders': 1800, 'GET /api/score': 300, 'GET /api/features': 3600, 'GET /api/profile': 86400 };
 
 export async function handle(req: ApiRequest): Promise<ApiResponse> {
   const key = `${req.method.toUpperCase()} ${req.path.replace(/\/+$/, '')}`;

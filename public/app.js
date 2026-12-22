@@ -411,6 +411,18 @@
       a.notes.forEach(function (n) { lv.appendChild(h('p', { class: 'small muted', text: n })); });
       body.appendChild(h('div', { class: 'grid g2' }, sig, lv));
       body.appendChild(h('div', { class: 'row', style: 'margin-top:14px' }, h('a', { class: 'btn', style: 'text-decoration:none', href: '#/analyst', text: 'Raport AI Analyst (14 sekcji)' }), h('a', { class: 'btn ghost', style: 'text-decoration:none', href: '#/portfolio', text: 'Przejdź do portfela' })));
+      var profOut = h('details', { class: 'card', style: 'margin-top:14px', open: '' }, h('summary', { style: 'cursor:pointer;font-weight:600', text: 'Czym jest ten instrument? Geneza i cel' }), loading());
+      body.appendChild(profOut);
+      api('/profile?symbol=' + encodeURIComponent(S.sym)).then(function (r) {
+        var pr = r.profile, list = function (t, a) { return a && a.length ? h('div', {}, h('b', { class: 'small', text: t }), h('ul', { class: 'small' }, a.map(function (x) { return h('li', { text: x }); }))) : null; };
+        while (profOut.children.length > 1) profOut.removeChild(profOut.lastChild);
+        profOut.appendChild(h('p', {}, h('b', { text: pr.oneLiner })));
+        if (!r.specific) profOut.appendChild(h('p', { class: 'small muted', text: 'Brak szczegółowej karty dla tego instrumentu — poniżej opis ogólny dla rodzaju instrumentu.' }));
+        [['Skąd się wziął', pr.genesis], ['Po co istnieje / jaki problem rozwiązuje', pr.purpose], ['Jak działa i na czym zarabia', pr.model]].forEach(function (x) { profOut.appendChild(h('p', { class: 'small' }, h('b', { text: x[0] + ': ' }), x[1])); });
+        [list('Co porusza ceną', pr.drivers), list('Główne ryzyka', pr.risks), list('Częste nieporozumienia', pr.myths)].forEach(function (n) { if (n) profOut.appendChild(n); });
+        (pr.sources || []).forEach(function (so) { profOut.appendChild(h('p', { class: 'small' }, h('a', { href: so.url, target: '_blank', rel: 'noopener noreferrer', text: so.label + ' ↗' }))); });
+        profOut.appendChild(h('p', { class: 'small muted', text: r.notice + ' (stan wiedzy: ' + r.knowledgeAsOf + ')' }));
+      }).catch(function (e) { profOut.removeChild(profOut.lastChild); profOut.appendChild(errBox(e)); });
       var inst = byId(S.sym);
       if (inst && (inst.kind === 'stock' || inst.kind === 'etf')) { var scOut = h('div', {}); body.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Invest Score (częściowy)' }), h('p', { class: 'small muted', text: 'Łączy trend, momentum, zmienność i (dla spółek z USA) transakcje insiderów. Składniki bez danych są pomijane i jawnie wymienione; fundamenty nie są jeszcze podłączone.' }), h('button', { class: 'btn', text: 'Policz Invest Score', onclick: function (ev) { ev.target.disabled = true; scOut.textContent = ''; scOut.appendChild(loading('Liczenie…')); api('/score?symbol=' + encodeURIComponent(S.sym)).then(function (x) { scOut.textContent = ''; scOut.appendChild(scoreCard(x)); ev.target.disabled = false; }).catch(function (e) { scOut.textContent = ''; scOut.appendChild(errBox(e)); ev.target.disabled = false; }); } }), scOut)); }
       if (inst && inst.kind === 'stock') body.appendChild(h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { text: 'Fundamenty' }), h('p', { class: 'muted', text: 'Brak danych: moduł fundamentalny (przychody, EPS, P/E, FCF, marże) nie jest jeszcze podłączony (Etap 2, Financial Modeling Prep). Brak danych ≠ dobre fundamenty.' })));

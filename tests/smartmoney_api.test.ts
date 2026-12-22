@@ -61,3 +61,20 @@ test('POST /api/analyst/ask z presetem bez klucza AI → czytelne 503', async ()
   const r: any = await handle({ method: 'POST', path: '/api/analyst/ask', query: new URLSearchParams(), body: { preset: 'thesis', symbol: 'NVDA' } });
   assert.equal(r.status, 503); assert.equal(r.body.error.code, 'ai_not_configured');
 });
+
+test('GET /api/profile: karta BTC i PLTR, fallback dla rodzaju, 404 dla nieznanego', async () => {
+  const b: any = await get('/api/profile', 'symbol=BTC%2FUSD');
+  assert.equal(b.status, 200); assert.equal(b.body.specific, true); assert.match(b.body.profile.genesis, /2008/); assert.ok(b.body.profile.sources.length);
+  const p: any = await get('/api/profile', 'symbol=PLTR'); assert.match(p.body.profile.genesis, /2003/);
+  const e: any = await get('/api/profile', 'symbol=XLE'); assert.equal(e.body.specific, false); assert.ok(e.body.profile.genesis.length > 20);
+  assert.equal((await get('/api/profile', 'symbol=NIEMA') as any).status, 404);
+});
+
+test('Katalog: każdy instrument ma kartę lub opis ogólny; surowce/krypto/energia dodane', async () => {
+  const { CATALOG } = await import('../src/lib/catalog');
+  const { profileFor } = await import('../src/lib/profiles');
+  for (const i of CATALOG) { const { profile } = profileFor(i); assert.ok(profile.oneLiner && profile.model && profile.risks.length, i.id); }
+  for (const id of ['ETH/USD', 'SOL/USD', 'BRENT', 'NATGAS', 'COPPER', 'PLTR', 'XOM']) assert.ok(CATALOG.find((x) => x.id === id), id);
+  const { PROFILES } = await import('../src/lib/profiles');
+  for (const i of CATALOG.filter((x) => x.kind !== 'etf')) if (!PROFILES[i.id]) assert.fail(`brak karty szczegółowej: ${i.id}`);
+});
