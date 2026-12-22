@@ -36,7 +36,7 @@
 
   // ---------- nawigacja ----------
   var VIEWS = [
-    ['overview', 'Przegląd', '◧'], ['radar', 'Radar rynku', '◉'], ['opps', 'Okazje', '✦', 'S2'], ['links', 'Powiązania', '⋈', 'S2'], ['analysis', 'Analiza spółki', '▤'],
+    ['overview', 'Przegląd', '◧'], ['market', 'Dane rynkowe', '▤'], ['radar', 'Radar rynku', '◉'], ['opps', 'Okazje', '✦', 'S2'], ['links', 'Powiązania', '⋈', 'S2'], ['analysis', 'Analiza spółki', '▤'],
     ['smart', 'Smart Money', '◈'], ['portfolio', 'Portfel Lab', '◩'], ['strategy', 'Strategy Lab', '⚗', 'S3'], ['analyst', 'AI Analyst', '✎'], ['academy', 'Akademia', '▣'], ['features', 'Możliwości', '☰'], ['settings', 'Ustawienia', '⚙']
   ];
   function buildNav() {
@@ -159,6 +159,82 @@
       var fs = h('div', { class: 'card' }, h('h3', { text: 'Status źródeł wiadomości' }), news.feedStatus && news.feedStatus.length ? h('table', {}, h('tbody', {}, news.feedStatus.map(function (f) { return h('tr', {}, h('td', { text: f.source }), h('td', { class: f.ok ? 'chg up' : 'chg dn', text: f.ok ? 'OK (' + f.items + ')' : 'błąd' }), h('td', { class: 'small muted', text: f.ok ? 'odpowiada' : f.error })); }))) : h('p', { class: 'muted', text: 'W trybie DEMO źródła nie są odpytywane.' }));
       main.appendChild(h('div', { class: 'grid g2' }, sc, fs)); main.appendChild(h('div', { style: 'margin-top:14px' }, nc));
     });
+  };
+
+  // ---------- DANE RYNKOWE ----------
+  function ago(ms) {
+    var s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 60) return 'przed chwilą'; var m = Math.round(s / 60); if (m < 60) return m + ' min temu';
+    var hh = Math.round(m / 60); if (hh < 24) return hh + ' godz. temu'; var d = Math.round(hh / 24); return d + (d === 1 ? ' dzień temu' : ' dni temu');
+  }
+  function dots(n) { var o = ''; for (var i = 1; i <= 5; i++) o += i <= n ? '●' : '○'; return o; }
+  R.market = function () {
+    var st = S.mk = S.mk || { tab: 'us', sort: 'rank', dir: 1, news: 'new', onlyTab: false, shown: 20 };
+    var tabs = S.cat.marketTabs || [];
+    main.textContent = '';
+    main.appendChild(h('h1', { text: 'Dane rynkowe' }));
+    main.appendChild(h('p', { class: 'lead', text: 'Indeksy, waluty, kryptowaluty, stopy i surowce w jednym miejscu. Kliknij nagłówek kolumny, aby sortować; kliknij nazwę, aby przejść do analizy. Kolejność domyślna to ranking ważności (redakcyjny, nie rekomendacja).' }));
+    var tabBar = segment(tabs.map(function (t) { return [t.id, t.label]; }), st.tab, function (v) { st.tab = v; st.sort = 'rank'; st.dir = 1; renderBody(); }, 'Rynek');
+    var body = h('div', {}); main.appendChild(tabBar); main.appendChild(body);
+    var newsBox = h('div', { style: 'margin-top:18px' }); main.appendChild(newsBox);
+    var newsData = null;
+    function tabDef() { return tabs.filter(function (t) { return t.id === st.tab; })[0] || tabs[0]; }
+    function renderBody() {
+      var td = tabDef(); body.textContent = ''; body.appendChild(loading('Pobieranie notowań…'));
+      return api('/quotes?spark=1&ids=' + encodeURIComponent(td.ids.join(','))).then(function (res) {
+        var rows = res.items.map(function (it, i) { return { it: it, rank: i + 1, price: it.quote ? it.quote.price : null, chg: it.quote ? it.quote.change : null, pct: it.quote ? it.quote.changePct : null, name: it.name || it.id }; });
+        function paint() {
+          body.textContent = ''; demoNotice([res.items[0] && res.items[0].mode]);
+          body.appendChild(h('p', { class: 'muted small', text: td.desc + ' · odświeżono ' + new Date(res.fetchedAt).toLocaleTimeString('pl-PL') }));
+          var sorted = rows.slice().sort(function (a, b) {
+            var k = st.sort, av = a[k], bv = b[k];
+            if (k === 'name') return st.dir * String(av).localeCompare(String(bv), 'pl');
+            if (av == null && bv == null) return a.rank - b.rank; if (av == null) return 1; if (bv == null) return -1; /* brak danych zawsze na końcu */
+            return av === bv ? a.rank - b.rank : st.dir * (av - bv);
+          });
+          function th(key, label, right) {
+            var on = st.sort === key;
+            return h('th', { class: right ? 'r' : '', 'aria-sort': on ? (st.dir > 0 ? 'ascending' : 'descending') : 'none' },
+              h('button', { class: 'thb', onclick: function () { if (st.sort === key) st.dir = -st.dir; else { st.sort = key; st.dir = (key === 'rank' || key === 'name') ? 1 : -1; } paint(); } }, label + (on ? (st.dir > 0 ? ' ▲' : ' ▼') : '')));
+          }
+          var tb = h('tbody', {}, sorted.map(function (r) {
+            var it = r.it;
+            if (it.error) return h('tr', { class: 'fade-in' }, h('td', { class: 'r', text: String(r.rank) }), h('td', {}, h('button', { class: 'linkbtn', onclick: function () { openSym(it.id); }, text: r.name })), h('td', { colspan: 5, class: 'muted small', text: 'Brak danych: ' + it.error.message }));
+            var q = it.quote, d = it.kind === 'fx' ? (q.price > 100 ? 2 : 4) : it.kind === 'yield' ? 3 : q.price < 10 ? 4 : q.price > 1000 ? 0 : 2, c = cls(q.changePct);
+            return h('tr', { class: 'fade-in' }, h('td', { class: 'r muted', text: String(r.rank) }),
+              h('td', {}, h('button', { class: 'linkbtn', onclick: function () { openSym(it.id); }, text: r.name }), h('div', { class: 'small muted', text: it.id + ' · ' + it.currency })),
+              h('td', { class: 'r', text: nf(q.price, d) }), h('td', { class: 'r ' + c, text: q.change == null ? '—' : (q.change > 0 ? '+' : '') + nf(q.change, d) }),
+              h('td', { class: 'r chg ' + c, text: q.changePct == null ? '—' : arrow(q.changePct) + pf(q.changePct) }),
+              h('td', { html: it.spark ? window.sparkSVG(it.spark, (q.changePct || 0) >= 0) : '' }), h('td', { class: 'small' }, modeBadge(it.mode), h('div', { class: 'muted', text: it.sourceLabel || it.source || '' })));
+          }));
+          body.appendChild(h('div', { class: 'scroll-x' }, h('table', { class: 'mkt' }, h('thead', {}, h('tr', {}, th('rank', '#', true), th('name', 'Instrument'), th('price', 'Cena', true), th('chg', 'Zmiana', true), th('pct', 'Zmiana %', true), h('th', { text: '40 dni' }), h('th', { text: 'Źródło' }))), tb)));
+          if (rows.some(function (r) { return r.it.error; })) body.appendChild(h('p', { class: 'small muted', text: 'Wiersze bez danych: źródło nie zwróciło notowania (symbol może wymagać korekty — patrz docs/DATA_PROVIDERS.md). Brak danych nigdy nie jest liczony jako wartość.' }));
+          renderNews();
+        }
+        paint();
+      });
+    }
+    function renderNews() {
+      newsBox.textContent = ''; if (!newsData) { newsBox.appendChild(loading('Pobieranie wiadomości…')); return; }
+      if (newsData.error) { newsBox.appendChild(h('p', { class: 'muted', text: 'Wiadomości chwilowo niedostępne: ' + newsData.error.message })); return; }
+      var td = tabDef(), items = newsData.items.slice();
+      if (st.onlyTab) items = items.filter(function (n) { return (n.relatedSymbols || []).some(function (s) { return td.ids.indexOf(s) >= 0; }); });
+      items.sort(function (a, b) { return st.news === 'imp' ? (b.interpretation.importance - a.interpretation.importance) || (b.publishedAt - a.publishedAt) : b.publishedAt - a.publishedAt; });
+      var cb = h('input', { type: 'checkbox', id: 'onlytab', style: 'min-height:auto' }); cb.checked = st.onlyTab; cb.addEventListener('change', function () { st.onlyTab = cb.checked; st.shown = 20; renderNews(); });
+      newsBox.appendChild(h('div', { class: 'row', style: 'align-items:center;margin-bottom:8px' }, h('h2', { text: 'Wiadomości', style: 'margin:0' }), modeBadge(newsData.mode),
+        segment([['new', 'Najnowsze'], ['imp', 'Najważniejsze']], st.news, function (v) { st.news = v; renderNews(); }, 'Sortowanie wiadomości'),
+        h('label', { for: 'onlytab', style: 'flex-direction:row;align-items:center;gap:6px' }, cb, 'Tylko powiązane z tą zakładką')));
+      newsBox.appendChild(h('p', { class: 'small muted', text: st.news === 'imp' ? 'Ranking ważności to ocena regułowa (1–5), nie prognoza i nie fakt; przy równej ważności wyżej są nowsze.' : 'Od najnowszych do najstarszych (wg czasu publikacji przez źródło).' }));
+      if (!items.length) { newsBox.appendChild(h('p', { class: 'muted', text: st.onlyTab ? 'Brak wiadomości powiązanych z tą zakładką. Odznacz filtr, aby zobaczyć wszystkie.' : 'Brak wiadomości.' })); return; }
+      items.slice(0, st.shown).forEach(function (n) {
+        var t = n.url ? h('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer', text: n.title }) : h('span', { text: n.title });
+        newsBox.appendChild(h('article', { class: 'card fade-in', style: 'margin-bottom:8px;padding:10px 14px' }, h('div', { style: 'font-weight:600' }, t),
+          h('div', { class: 'small muted' }, n.source + ' · ' + ago(n.publishedAt) + ' · ', h('span', { 'aria-label': 'Ważność ' + n.interpretation.importance + ' z 5', title: 'Ważność (reguły): ' + n.interpretation.importance + '/5', text: dots(n.interpretation.importance) }), (n.relatedSymbols || []).length ? ' · ' + n.relatedSymbols.slice(0, 4).join(', ') : '')));
+      });
+      if (items.length > st.shown) newsBox.appendChild(h('button', { class: 'btn', onclick: function () { st.shown += 20; renderNews(); }, text: 'Pokaż więcej (' + (items.length - st.shown) + ')' }));
+    }
+    api('/news').then(function (n) { newsData = n; renderNews(); }).catch(function (e) { newsData = { error: e }; renderNews(); });
+    return renderBody();
   };
 
   // ---------- PLANOWANE ----------

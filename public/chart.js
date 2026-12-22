@@ -29,7 +29,7 @@
   function CandleChart(host, opts) {
     this.host = host; this.opts = opts || {};
     this.canvas = document.createElement('canvas');
-    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('role', 'img'); this.canvas.style.touchAction = 'pan-y'; this.base = document.createElement('canvas'); this._dirty = true; this._raf = 0; this._anim = 0;
     host.appendChild(this.canvas);
     this.ctx = this.canvas.getContext('2d');
     this.data = null; this.view = { from: 0, to: 0 }; this.cross = null;
@@ -55,9 +55,9 @@
   /* Zakres czasu w dniach kalendarzowych (0 = całość), min. 20 świec. */
   CandleChart.prototype.setRangeDays = function (days) {
     var cs = this.data.candles, n = cs.length;
-    if (!days) { this.view = { from: 0, to: n }; this.draw(); return; }
+    if (!days) { this._animateTo({ from: 0, to: n }); return; }
     var t0 = cs[n - 1][0] - days * 864e5, i = 0; while (i < n && cs[i][0] < t0) i++;
-    var from = Math.max(0, Math.min(i, n - 20)); this.view = { from: from, to: n }; this.draw();
+    var from = Math.max(0, Math.min(i, n - 20)); this._animateTo({ from: from, to: n });
   };
 
   /* --- mapowanie czas <-> indeks (ułamkowy; poza danymi ekstrapolacja średnim krokiem) --- */
@@ -76,9 +76,8 @@
   };
   CandleChart.prototype._idx = function (x) {
     var L = this.layout; if (!L) return 0;
-    var n = this.view.to - this.view.from;
-    var i = Math.floor(((x - L.x0) / (L.x1 - L.x0)) * n) + this.view.from;
-    return Math.max(this.view.from, Math.min(this.view.to - 1, i));
+    var i = Math.floor((x - L.x0) / L.step + this.view.from);
+    return Math.max(0, Math.min(this.data.candles.length - 1, i));
   };
   CandleChart.prototype._pt = function (x, y) { /* ekran -> {t,p} z opcjonalnym magnesem do OHLC */
     var L = this.layout, pm = this.pm, v = this.view, step = L.step;
@@ -99,11 +98,11 @@
   CandleChart.prototype._save = function () { try { if (this.drawings.length) localStorage.setItem(this._store(), JSON.stringify(this.drawings)); else localStorage.removeItem(this._store()); } catch (e) { /* tryb prywatny / brak miejsca: rysunki żyją do odświeżenia */ } if (this.onchange) this.onchange(); };
   CandleChart.prototype.setTool = function (k) {
     this.tool = k; this.draft = null; if (k !== 'cursor') this.sel = null;
-    this.canvas.style.touchAction = (k !== 'cursor' || this.sel != null) ? 'none' : ''; this.canvas.style.cursor = k === 'cursor' ? '' : 'crosshair';
+    this.canvas.style.touchAction = (k !== 'cursor' || this.sel != null) ? 'none' : 'pan-y'; this.canvas.style.cursor = k === 'cursor' ? '' : 'crosshair';
     this._hint(); this.draw(); if (this.onchange) this.onchange();
   };
   CandleChart.prototype.undo = function () { if (this.draft && this.draft.pts.length) { this.draft.pts.pop(); if (!this.draft.pts.length) this.draft = null; } else { this.drawings.pop(); this.sel = null; this._save(); } this._hint(); this.draw(); };
-  CandleChart.prototype.removeSelected = function () { if (this.sel == null) return; this.drawings = this.drawings.filter(function (d) { return d.id !== this.sel; }, this); this.sel = null; this.canvas.style.touchAction = this.tool === 'cursor' ? '' : 'none'; this._save(); this.draw(); };
+  CandleChart.prototype.removeSelected = function () { if (this.sel == null) return; this.drawings = this.drawings.filter(function (d) { return d.id !== this.sel; }, this); this.sel = null; this.canvas.style.touchAction = this.tool === 'cursor' ? 'pan-y' : 'none'; this._save(); this.draw(); };
   CandleChart.prototype.clearAll = function () { this.drawings = []; this.sel = null; this.draft = null; this._save(); this._hint(); this.draw(); };
   CandleChart.prototype._hint = function () {
     if (!this.hintEl) return; var t = this.tool, d = this.draft;
@@ -138,7 +137,7 @@
       this._hint(); this.draw(); if (this.onchange) this.onchange(); return;
     }
     var best = null, bd = 9; (this._hits || []).forEach(function (h) { h.segs.forEach(function (s) { var dd = dist(x, y, s); if (dd < bd) { bd = dd; best = h.id; } }); });
-    this.sel = best; this.canvas.style.touchAction = best != null ? 'none' : ''; this._hint(); this.draw(); if (this.onchange) this.onchange();
+    this.sel = best; this.canvas.style.touchAction = best != null ? 'none' : 'pan-y'; this._hint(); this.draw(); if (this.onchange) this.onchange();
   };
 
   CandleChart.prototype._bind = function () {
@@ -150,26 +149,32 @@
     }
     cv.addEventListener('pointerdown', function (e) {
       var p = pos(e); down = { x: p.x, y: p.y, from: self.view.from, moved: false };
-      var h = self.tool === 'cursor' ? handleAt(p.x, p.y) : null; if (h) hp = h;
+      var h2 = self.tool === 'cursor' ? handleAt(p.x, p.y) : null; if (h2) hp = h2; self._stopAnim();
       if (e.pointerType === 'mouse') cv.setPointerCapture(e.pointerId);
     });
     cv.addEventListener('pointermove', function (e) {
       var p = pos(e), x = p.x, y = p.y;
       if (down && Math.hypot(x - down.x, y - down.y) > 5) down.moved = true;
       if (hp && down && down.moved) { var d = self.drawings.filter(function (q) { return q.id === self.sel; })[0]; if (d && self.pm) { var pt = self._pt(x, y); d.pts[hp.i] = pt; } }
-      else if (down && down.moved && e.pointerType === 'mouse' && !hp) {
+      else if (down && down.moved && !hp && (e.pointerType === 'mouse' || (self.tool === 'cursor' && self.sel == null))) { self._stopAnim();
         var n = self.view.to - self.view.from, dx = Math.round(((x - down.x) / (self.layout.x1 - self.layout.x0)) * n);
         var from = Math.max(0, Math.min(self.data.candles.length - n, down.from - dx)); self.view = { from: from, to: from + n };
       }
-      self.cross = { x: x, y: y }; self.hover = (self.draft && self.pm && self.layout) ? self._pt(x, y) : null; self.draw();
+      self.cross = { x: x, y: y }; self.hover = (self.draft && self.pm && self.layout) ? self._pt(x, y) : null;
+      var ci = (self.layout && x >= self.layout.x0 && x <= self.layout.x1) ? self._idx(x) : -1, moved = (hp && down && down.moved) || (down && down.moved && !hp) || self.draft;
+      if (moved || (ci !== self._lastCi && (self.show.rsi || self.show.stoch || self.show.willr || self.show.cci || self.show.mfi || self.show.aroon || self.show.adx || self.show.atr || self.show.obv))) { self._lastCi = ci; self.draw(); } else { self._lastCi = ci; self._schedule(); }
+      if (down && down.moved && !hp) { var tn = performance.now(); self._vel = { x: x, t: tn, v: (x - (self._lastX == null ? x : self._lastX)) / Math.max(1, tn - (self._lastT || tn)) }; self._lastX = x; self._lastT = tn; }
     });
     cv.addEventListener('pointerup', function (e) {
       var p = pos(e);
       if (hp && down && down.moved) { self._save(); }
       else if (down && !down.moved) self._click(p.x, p.y);
+      var vel = self._vel && performance.now() - self._vel.t < 80 ? self._vel.v : 0; self._vel = null; self._lastX = null; self._lastT = null;
+      if (down && down.moved && !hp && Math.abs(vel) > 0.15) self._kinetic(vel);
       down = null; hp = null;
     });
-    cv.addEventListener('pointerleave', function () { self.cross = null; self.hover = null; down = null; hp = null; self.draw(); });
+    cv.addEventListener('pointercancel', function () { down = null; hp = null; });
+    cv.addEventListener('pointerleave', function () { self.cross = null; self.hover = null; down = null; hp = null; self._lastCi = -1; self.draw(); });
     cv.addEventListener('wheel', function (e) {
       if (!self.data) return; e.preventDefault();
       self.zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, self._idx(e.clientX - cv.getBoundingClientRect().left));
@@ -191,13 +196,46 @@
     });
   };
 
+
+  /* --- animacje widoku: płynny zoom/zakres i bezwładność przesuwania --- */
+  CandleChart.prototype._stopAnim = function () { if (this._anim) { cancelAnimationFrame(this._anim); this._anim = 0; } };
+  CandleChart.prototype._animateTo = function (to) {
+    var self = this, from = { from: this.view.from, to: this.view.to }, t0 = performance.now(), dur = 220, tot = this.data.candles.length;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { this.view = to; this.draw(); return; }
+    this._stopAnim();
+    (function step(now) {
+      var k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), f = from.from + (to.from - from.from) * e, tt = from.to + (to.to - from.to) * e;
+      var n = tt - f; f = Math.max(0, Math.min(tot - n, f)); self.view = { from: f, to: f + n }; self.draw();
+      if (k < 1) self._anim = requestAnimationFrame(step); else { self._anim = 0; self.view = { from: Math.round(self.view.from), to: Math.round(self.view.to) }; self.draw(); }
+    })(t0);
+  };
+  CandleChart.prototype._kinetic = function (vel) {
+    var self = this, tot = this.data.candles.length, last = performance.now(), v = vel; /* px/ms */
+    this._stopAnim();
+    (function step(now) {
+      var dt = now - last; last = now; var n = self.view.to - self.view.from, per = (self.layout.x1 - self.layout.x0) / n;
+      var f = self.view.from - (v * dt) / per; f = Math.max(0, Math.min(tot - n, f)); var hit = f === 0 || f === tot - n; self.view = { from: f, to: f + n }; v *= Math.pow(0.0025, dt / 1000); self.draw();
+      if (Math.abs(v) > 0.02 && !hit) self._anim = requestAnimationFrame(step); else { self._anim = 0; self.view = { from: Math.round(self.view.from), to: Math.round(self.view.to) }; self.draw(); }
+    })(last);
+  };
+
   CandleChart.prototype.zoom = function (f, center) {
     var tot = this.data.candles.length, n = this.view.to - this.view.from, nn = Math.max(20, Math.min(tot, Math.round(n * f)));
     var rel = (center - this.view.from) / n, from = Math.round(center - rel * nn);
-    from = Math.max(0, Math.min(tot - nn, from)); this.view = { from: from, to: from + nn }; this.draw();
+    from = Math.max(0, Math.min(tot - nn, from)); this._animateTo({ from: from, to: from + nn });
   };
 
-  CandleChart.prototype.draw = function () {
+  /* Rysowanie jest łączone w jedną klatkę na odświeżenie ekranu; statyczna warstwa jest cache'owana,
+     a ruch kursora przerysowuje tylko cienką nakładkę (crosshair). */
+  CandleChart.prototype.draw = function () { this._dirty = true; this._schedule(); };
+  CandleChart.prototype._schedule = function () { var self = this; if (this._raf) return; this._raf = requestAnimationFrame(function () { self._raf = 0; self._frame(); }); };
+  CandleChart.prototype._frame = function () {
+    if (!this.data) return;
+    if (this._dirty) { this._renderBase(); this._dirty = false; }
+    var cv = this.canvas, g = this.ctx; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(this.base, 0, 0);
+    g.setTransform(this._geo.dpr, 0, 0, this._geo.dpr, 0, 0); this._overlay(g);
+  };
+  CandleChart.prototype._renderBase = function () {
     var a = this.data, host = this.host; if (!a) return;
     var dpr = window.devicePixelRatio || 1, W = Math.max(280, host.clientWidth), S = this.show, self = this;
     var panels = [{ id: 'price', h: 1 }];
@@ -205,16 +243,19 @@
     ['rsi', 'stoch', 'willr', 'cci', 'mfi', 'aroon', 'adx', 'atr', 'obv'].forEach(function (k) { if (S[k]) panels.push({ id: k, h: PANELS[k].h }); });
     if (S.macd) panels.push({ id: 'macd', h: 0.3 });
     var H = Math.round(Math.max(300, Math.min(620, W * (W < 600 ? 0.95 : 0.52))) + (panels.length - 1) * (W < 600 ? 50 : 70));
-    var cv = this.canvas; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px';
-    var g = this.ctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    var cv = this.canvas, bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; cv.style.height = H + 'px'; }
+    if (this.base.width !== bw || this.base.height !== bh) { this.base.width = bw; this.base.height = bh; }
+    var g = this.base.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
     g.font = '11px system-ui,sans-serif'; g.textBaseline = 'middle';
     var padL = 6, padR = 58, padT = 8, padB = 18, x0 = padL, x1 = W - padR;
     var totalH = H - padT - padB, sumW = panels.reduce(function (s, p) { return s + p.h; }, 0), y = padT, gap = 6;
     panels.forEach(function (p) { p.y0 = y; p.hh = (totalH - gap * (panels.length - 1)) * (p.h / sumW); y += p.hh + gap; });
-    var v = this.view, n = v.to - v.from, step = (x1 - x0) / n, cw = Math.max(1, Math.min(14, step * 0.7));
+    var cs = a.candles, vf = this.view.from, vt = this.view.to; /* widok bywa ułamkowy podczas animacji */
+    var v = { from: Math.max(0, Math.floor(vf)), to: Math.min(cs.length, Math.ceil(vt)) }, n = vt - vf, step = (x1 - x0) / n, cw = Math.max(1, Math.min(14, step * 0.7));
     this.layout = { x0: x0, x1: x1, step: step };
-    var X = function (i) { return x0 + (i - v.from + 0.5) * step; };
-    var cs = a.candles, lastPx = cs[cs.length - 1][4], d = dec(a.last.price || lastPx), se = a.series;
+    var X = function (i) { return x0 + (i - vf + 0.5) * step; };
+    var lastPx = cs[cs.length - 1][4], d = dec(a.last.price || lastPx), se = a.series;
 
     // --- cena: zakres osi ---
     var P = panels[0], lo = Infinity, hi = -Infinity;
@@ -327,7 +368,12 @@
       var ln = function (arr, color) { g.beginPath(); var s3 = false; g.strokeStyle = color; g.lineWidth = 1.2; for (var q7 = v.from; q7 < v.to; q7++) { var z = arr[q7]; if (z == null) { s3 = false; continue; } if (!s3) { g.moveTo(X(q7), MY(z)); s3 = true; } else g.lineTo(X(q7), MY(z)); } g.stroke(); };
       ln(se.macd, C.sma50); ln(se.macdSignal, C.sma20); g.fillStyle = C.tx; g.textAlign = 'left'; g.fillText('MACD(12,26,9)', x0 + 4, Mp.y0 + 8);
     }
-    // --- crosshair ---
+    this._geo = { dpr: dpr, W: W, H: H, x0: x0, x1: x1, padT: padT, padB: padB, padR: padR, P: P, lo: lo, hi: hi, d: d, X: X, cs: cs, ci0: ci0 };
+  };
+
+  CandleChart.prototype._overlay = function (g) {
+    var G = this._geo, a = this.data, W = G.W, H = G.H, x0 = G.x0, x1 = G.x1, padT = G.padT, padB = G.padB, padR = G.padR, P = G.P, lo = G.lo, hi = G.hi, d = G.d, X = G.X, cs = G.cs;
+    g.font = '11px system-ui,sans-serif'; g.textBaseline = 'middle';
     if (this.cross && this.cross.x >= x0 && this.cross.x <= x1) {
       var ci = this._idx(this.cross.x), cx2 = X(ci), cr = cs[ci];
       g.strokeStyle = 'rgba(143,163,196,.6)'; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cx2, padT); g.lineTo(cx2, H - padB); g.stroke(); g.setLineDash([]);

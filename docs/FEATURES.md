@@ -19,3 +19,8 @@ Teza/antyteza, pre-mortem, wyjaśnienie dla początkującego (`POST /api/analyst
 - Wskaźniki: Ichimoku, Supertrend, Parabolic SAR, Stochastic, Williams %R, CCI, MFI, OBV, Aroon, Keltner, Donchian, pivoty, EMA, VWAP, ADX/DI, ATR.
 - Narzędzia rysowania i Fibonacciego (zniesienia, rozszerzenia, wachlarz, strefy czasowe), pomiar, auto-Fibonacci; rysunki w localStorage per instrument.
 - Zakresy 1D/1T/1M/3M/1R/Max. Brak: zlecenia, kolekcje, alerty cenowe, synchronizacja rysunków.
+
+## Dane rynkowe i płynność
+- Widok „Dane rynkowe” z zakładkami USA / Europa / Azja / Waluty / Krypto / Stopy / Surowce, sortowaniem i wiadomościami (najnowsze / najważniejsze).
+- Wykres: jedna klatka na odświeżenie ekranu, cache warstwy, animowany zoom i bezwładność przesuwania.
+- Niezweryfikowane na żywo: symbole nowych indeksów i obligacji.

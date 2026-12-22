@@ -17,6 +17,7 @@ import { sessionStatus } from '../lib/sessions';
 import { comparePortfolios, consensus, digest, portfolioStats, summarizeInsiders, turnoverPct, type FundView } from '../lib/smartmoney/compare';
 import { loadHoldings, loadInsiders, pickFilings, submissions, tickerByName, normName } from '../lib/smartmoney/edgar';
 import { CIK_RE, FUNDS } from '../lib/smartmoney/funds';
+import { MARKET_TABS } from '../lib/marketdata';
 import { autoFib, extraSeries, pivots } from '../lib/ta2';
 import { profileFor } from '../lib/profiles';
 import { FEATURES, STATUS_LABEL } from '../lib/features';
@@ -136,7 +137,7 @@ const routes: Record<string, Handler> = {
 
   'GET /api/catalog': async () => ({
     instruments: CATALOG.map((i) => ({ id: i.id, name: i.name, kind: i.kind, market: i.market, currency: i.currency, sector: i.sector })),
-    dashboardIds: DASHBOARD_IDS, watchlist: DEFAULT_WATCHLIST, sectorIds: SECTOR_ETFS.map((s) => s.id),
+    dashboardIds: DASHBOARD_IDS, marketTabs: MARKET_TABS, watchlist: DEFAULT_WATCHLIST, sectorIds: SECTOR_ETFS.map((s) => s.id),
   }),
 
   'GET /api/sessions': async () => ({ now: Date.now(), sessions: sessionStatus(), note: 'Święta giełdowe nie są uwzględnione.' }),
